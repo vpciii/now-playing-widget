@@ -9,6 +9,8 @@ controls laid over it.
   radio stations.
 - **Controls:** back, play/pause, skip, and a like button that sets the
   song as a Favorite in Music.
+- **Menu bar controls:** the same controls, the current song and its
+  artwork in the app's menu bar menu, for when windows cover the widget.
 - **Details view:** click the song text to see the full title, artist and
   album of both songs; click again to close it.
 - **Behaves like a stock widget:** add it from the widget gallery, place
@@ -56,11 +58,11 @@ login. Then:
 3. **Play something in Music.**
 
 The app has no window and no Dock icon. It lives in the menu bar as a
-pair of beamed notes. Its menu shows the current song and has the same
-controls as the widget (Back, Play/Pause, Next, Like), so you can use
-them while windows cover the widget, plus Quit.
+pair of beamed notes, with a menu described under "Using it".
 
 ## Using it
+
+### On the widget
 
 | Click | What happens |
 |---|---|
@@ -68,6 +70,23 @@ them while windows cover the widget, plus Quit.
 | Thumbs up | Likes the song (a Favorite in Music), or removes the like. The icon fills a few seconds after a like, because Music is slow to report it. |
 | Song title, artist or "up next" | Opens or closes the details view. |
 | Artwork | Brings Music to the front. |
+
+### From the menu bar
+
+Click the notes in the menu bar. The menu shows the current song with
+its artwork, then its artist and album, then the same controls as the
+widget, then Quit. Use it when windows cover the widget.
+
+| Menu item | What happens |
+|---|---|
+| Song title | Brings Music to the front. Shows "Paused:" before the title while paused. |
+| Back, Play/Pause, Next | The same as the widget's buttons. Play/Pause is named for what it will do. |
+| Like / Remove Like | The same as the widget's thumbs up. Changes to Remove Like a few seconds after a like. |
+| Quit Now Playing | Quits the app; the widget then shows "Not playing". |
+
+When nothing is playing, the menu shows only "Not playing" and Quit.
+
+### Muted widgets
 
 When the desktop is covered by a window, macOS mutes all desktop widgets.
 The widget darkens its artwork in that state so the text stays readable.
