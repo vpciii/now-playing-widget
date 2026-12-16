@@ -36,6 +36,8 @@ struct MenuBarContent: View {
                 } label: {
                     Label(title, systemImage: systemImage)
                 }
+                // Menus show only the title unless asked for the icon too.
+                .labelStyle(.titleAndIcon)
             case .separator:
                 Divider()
             case .quit:

@@ -43,7 +43,8 @@ Terms in *italics* are defined in `docs/glossary.md`.
   or not the *queue source* works.
 - **MB-R-3 (MUST)** Each command's title says what choosing it will do:
   "Pause" while playing and "Play" while paused; "Like" when the
-  *current song* is not *liked* and "Remove Like" when it is.
+  *current song* is not *liked* and "Remove Like" when it is. Each
+  shows the widget's icon for that control beside its title.
 - **MB-R-4 (MUST NOT)** The menu offers no controls in the "not playing"
   state; it says "Not playing".
 - **MB-R-5 (MUST)** The menu names the *current song*, its artist and
