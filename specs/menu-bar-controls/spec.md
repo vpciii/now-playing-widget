@@ -117,6 +117,11 @@ like.
       does nothing, and neither does Music's own Favorite star: Music
       keeps no Favorite for station playback. Not a fault of this
       feature; noted in the README's limitations.
+      Disabling Like during station playback was considered and not
+      done: Music's `current playlist` cannot be read for a station, but
+      equally cannot for an Apple Music album outside the library, where
+      Like works (checked by the owner, 2026-12-16). Music offers no
+      other way to tell the two apart.
 - [ ] Owner confirms the play/pause and like titles flip after use,
       choosing the title brings Music forward, and the artwork changes
       with the song
