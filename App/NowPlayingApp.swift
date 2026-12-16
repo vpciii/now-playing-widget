@@ -28,6 +28,8 @@ struct MenuBarContent: View {
             switch item {
             case .info(let text):
                 Text(text)
+            case .song(let title):
+                Button(title) { MusicApp.bringForward() }
             case .command(let command, let title, let systemImage):
                 Button {
                     coordinator.perform(command)
@@ -41,6 +43,15 @@ struct MenuBarContent: View {
                     .keyboardShortcut("q")
             }
         }
+    }
+}
+
+enum MusicApp {
+    /// Opens Music, or brings it to the front if it is running.
+    static func bringForward() {
+        guard let music = NSWorkspace.shared.urlForApplication(withBundleIdentifier: AppleScriptMusic.musicBundleID)
+        else { return }
+        NSWorkspace.shared.openApplication(at: music, configuration: NSWorkspace.OpenConfiguration())
     }
 }
 
@@ -111,9 +122,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// Clicking the widget outside its controls opens this app with a URL;
     /// bring Music forward (spec R-13).
     func application(_ application: NSApplication, open urls: [URL]) {
-        guard let music = NSWorkspace.shared.urlForApplication(withBundleIdentifier: AppleScriptMusic.musicBundleID)
-        else { return }
-        NSWorkspace.shared.openApplication(at: music, configuration: NSWorkspace.OpenConfiguration())
+        MusicApp.bringForward()
     }
 
     func applicationWillTerminate(_ notification: Notification) {

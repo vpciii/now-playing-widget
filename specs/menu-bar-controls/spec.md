@@ -50,6 +50,9 @@ Terms in *italics* are defined in `docs/glossary.md`.
   album, and marks it when paused.
 - **MB-R-6 (MUST)** Quit stays in the menu, as its last item (widget
   spec R-9).
+- **MB-R-7 (SHOULD)** Choosing the song's title brings Music to the
+  front, as clicking the widget's artwork does (widget spec R-13).
+  Added 2026-12-16 at the owner's request.
 
 ## Success criteria
 
@@ -66,6 +69,8 @@ Terms in *italics* are defined in `docs/glossary.md`.
   "artist — album"; a paused one starts with "Paused: " and the title.
   (MB-R-5)
 - **MB-SC-6** — Quit is the last item in every state. (MB-R-6)
+- **MB-SC-7** — The title line is an item that can be chosen, not
+  plain text. Bringing Music forward is checked by hand. (MB-R-7)
 
 ## Traceability
 
@@ -77,6 +82,7 @@ Terms in *italics* are defined in `docs/glossary.md`.
 | MB-SC-4 | MB-R-4 | `NowPlayingCoreTests/MenuBarMenuTests.swift::notPlayingMenuHasNoControls` |
 | MB-SC-5 | MB-R-5 | `NowPlayingCoreTests/MenuBarMenuTests.swift::menuNamesTheSong` |
 | MB-SC-6 | MB-R-6 | `NowPlayingCoreTests/MenuBarMenuTests.swift::quitIsLast` |
+| MB-SC-7 | MB-R-7 | `NowPlayingCoreTests/MenuBarMenuTests.swift::menuNamesTheSong` |
 
 ## Design
 
@@ -93,4 +99,4 @@ like.
 - [ ] `scripts/check-traceability.sh` passes
 - [ ] Owner confirms on the Mac: the menu shows the song and each item
       works with the widget hidden; the play/pause and like titles flip
-      after use
+      after use; choosing the title brings Music forward
