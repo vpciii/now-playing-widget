@@ -56,7 +56,9 @@ login. Then:
 3. **Play something in Music.**
 
 The app has no window and no Dock icon. It lives in the menu bar as a
-pair of beamed notes, with a Quit command.
+pair of beamed notes. Its menu shows the current song and has the same
+controls as the widget (Back, Play/Pause, Next, Like), so you can use
+them while windows cover the widget, plus Quit.
 
 ## Using it
 
@@ -102,6 +104,9 @@ log stream --info --predicate 'subsystem BEGINSWITH "local.nowplaying"'
 
 - Works with Apple's Music app only.
 - One size (large) and one upcoming song.
+- The like button does nothing for a song played from a station: Music
+  keeps no Favorite for station playback, even from its own star. Play
+  the song from its album or a playlist to like it.
 - No dislike button: Music discards a dislike set from outside the app
   for streamed songs.
 - The only network use is downloading artwork from Apple's image servers.
@@ -137,6 +142,7 @@ layers over it.
 
 - [Spec](specs/now-playing-widget/spec.md), [plan](specs/now-playing-widget/plan.md)
   and [tasks](specs/now-playing-widget/tasks.md)
+- [Menu bar controls spec](specs/menu-bar-controls/spec.md)
 - [Architecture](docs/architecture.md)
 - [Glossary](docs/glossary.md)
 - [Decisions](docs/adr/)

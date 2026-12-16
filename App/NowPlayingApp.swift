@@ -9,17 +9,74 @@ struct NowPlayingApp: App {
 
     var body: some Scene {
         MenuBarExtra {
-            ForEach(HostAppPolicy.menu, id: \.rawValue) { command in
-                switch command {
-                case .quit:
-                    Button(command.title) { NSApplication.shared.terminate(nil) }
-                        .keyboardShortcut("q")
-                }
-            }
+            MenuBarContent(coordinator: delegate.coordinator)
         } label: {
             Image(nsImage: MenuBarIcon.image)
                 .accessibilityLabel("Now Playing")
         }
+    }
+}
+
+/// The menu bar item's menu: the song and the widget's controls, so Music can
+/// be controlled while the widget is hidden (menu bar controls spec), and Quit.
+struct MenuBarContent: View {
+    @ObservedObject var coordinator: NowPlayingCoordinator
+
+    var body: some View {
+        let menu = MenuBarMenu(snapshot: coordinator.snapshot)
+        ForEach(Array(menu.items.enumerated()), id: \.offset) { _, item in
+            switch item {
+            case .info(let text):
+                Text(text)
+            case .song(let title, let artworkFile):
+                Button {
+                    MusicApp.bringForward()
+                } label: {
+                    if let artwork = MenuArtwork.image(named: artworkFile) {
+                        Label { Text(title) } icon: { Image(nsImage: artwork) }
+                    } else {
+                        Label(title, systemImage: "music.note")
+                    }
+                }
+                .labelStyle(.titleAndIcon)
+            case .command(let command, let title, let systemImage):
+                Button {
+                    coordinator.perform(command)
+                } label: {
+                    Label(title, systemImage: systemImage)
+                }
+                // Menus show only the title unless asked for the icon too.
+                .labelStyle(.titleAndIcon)
+            case .separator:
+                Divider()
+            case .quit:
+                Button(HostAppPolicy.MenuCommand.quit.title) { NSApplication.shared.terminate(nil) }
+                    .keyboardShortcut("q")
+            }
+        }
+    }
+}
+
+/// The current song's artwork, sized for a menu item. Menus draw an item's
+/// image at the image's own size, so the size is set on the image itself.
+enum MenuArtwork {
+    static let side: CGFloat = 32
+
+    static func image(named file: String?) -> NSImage? {
+        // Read afresh each time: the file keeps its name when the song changes.
+        guard let file, let url = SharedContainer.url()?.appendingPathComponent(file),
+              let image = NSImage(contentsOf: url) else { return nil }
+        image.size = NSSize(width: side, height: side)
+        return image
+    }
+}
+
+enum MusicApp {
+    /// Opens Music, or brings it to the front if it is running.
+    static func bringForward() {
+        guard let music = NSWorkspace.shared.urlForApplication(withBundleIdentifier: AppleScriptMusic.musicBundleID)
+        else { return }
+        NSWorkspace.shared.openApplication(at: music, configuration: NSWorkspace.OpenConfiguration())
     }
 }
 
@@ -66,7 +123,7 @@ struct MainAppLoginItem: LoginItemRegistering {
 }
 
 final class AppDelegate: NSObject, NSApplicationDelegate {
-    private let coordinator = NowPlayingCoordinator()
+    let coordinator = NowPlayingCoordinator()
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         registerLoginItem()
@@ -90,9 +147,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// Clicking the widget outside its controls opens this app with a URL;
     /// bring Music forward (spec R-13).
     func application(_ application: NSApplication, open urls: [URL]) {
-        guard let music = NSWorkspace.shared.urlForApplication(withBundleIdentifier: AppleScriptMusic.musicBundleID)
-        else { return }
-        NSWorkspace.shared.openApplication(at: music, configuration: NSWorkspace.OpenConfiguration())
+        MusicApp.bringForward()
     }
 
     func applicationWillTerminate(_ notification: Notification) {
