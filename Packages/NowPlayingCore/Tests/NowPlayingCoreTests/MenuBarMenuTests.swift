@@ -27,13 +27,18 @@ func menuOffersControls(state: PlayerState) {
     #expect(MenuBarMenu(snapshot: snapshot(state)).commands == [.back, .playpause, .next, .like])
 }
 
-@Test("MB-SC-2: each menu command issues exactly one command to Music, the same one the widget's control issues",
+@Test("MB-SC-2, MB-SC-3: each menu command issues exactly one command to Music, the same one the widget's control issues, with its icon",
       arguments: [Rating.none, .liked])
 func menuCommandsMatchWidget(rating: Rating) throws {
     let snap = snapshot(.playing, rating: rating)
     let overlay = try #require(WidgetLayout(snapshot: snap).overlay)
     let menu = MenuBarMenu(snapshot: snap)
     #expect(menu.commands == (overlay.controls + overlay.ratingControls).map(\.command))
+    let icons = menu.items.compactMap { item -> String? in
+        guard case .command(_, _, let systemImage) = item else { return nil }
+        return systemImage
+    }
+    #expect(icons == (overlay.controls + overlay.ratingControls).map(\.systemImage))
 
     for command in menu.commands {
         let commander = CountingCommander()

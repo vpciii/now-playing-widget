@@ -63,7 +63,8 @@ Terms in *italics* are defined in `docs/glossary.md`.
   for the same *snapshot*, each issues exactly one command, and they are
   offered when the *queue source* has failed. (MB-R-2)
 - **MB-SC-3** — Play/pause is titled "Pause" when playing and "Play"
-  when paused; like is "Like" or "Remove Like" by the *rating*. (MB-R-3)
+  when paused; like is "Like" or "Remove Like" by the *rating*; each
+  command's icon is the widget control's. (MB-R-3)
 - **MB-SC-4** — A "not playing" *snapshot*, or none yet, gives a menu
   with no commands whose first line is "Not playing". (MB-R-4)
 - **MB-SC-5** — A playing menu starts with the title and then
@@ -79,7 +80,7 @@ Terms in *italics* are defined in `docs/glossary.md`.
 |---|---|---|
 | MB-SC-1 | MB-R-1 | `NowPlayingCoreTests/MenuBarMenuTests.swift::menuOffersControls` |
 | MB-SC-2 | MB-R-2 | `NowPlayingCoreTests/MenuBarMenuTests.swift::menuCommandsMatchWidget`, `…::menuIndependentOfQueueSource` |
-| MB-SC-3 | MB-R-3 | `NowPlayingCoreTests/MenuBarMenuTests.swift::menuTitlesSayWhatHappens` |
+| MB-SC-3 | MB-R-3 | `NowPlayingCoreTests/MenuBarMenuTests.swift::menuTitlesSayWhatHappens`, `…::menuCommandsMatchWidget` |
 | MB-SC-4 | MB-R-4 | `NowPlayingCoreTests/MenuBarMenuTests.swift::notPlayingMenuHasNoControls` |
 | MB-SC-5 | MB-R-5 | `NowPlayingCoreTests/MenuBarMenuTests.swift::menuNamesTheSong` |
 | MB-SC-6 | MB-R-6 | `NowPlayingCoreTests/MenuBarMenuTests.swift::quitIsLast` |
