@@ -4,10 +4,9 @@ import Testing
 
 private let now = Date(timeIntervalSince1970: 1_800_000_000)
 
-private func snapshot(_ state: PlayerState, rating: Rating = .none, artwork: String? = nil) -> Snapshot {
+private func snapshot(_ state: PlayerState, rating: Rating = .none) -> Snapshot {
     Snapshot(state: state,
-             current: state == .notPlaying ? nil
-                 : Song(title: "Tetris", artist: "LPO", album: "Greatest", artworkFile: artwork),
+             current: state == .notPlaying ? nil : Song(title: "Tetris", artist: "LPO", album: "Greatest"),
              upcoming: nil, updatedAt: now, expectedEndAt: nil, rating: rating)
 }
 
@@ -70,16 +69,8 @@ func notPlayingMenuHasNoControls() {
 
 @Test("MB-SC-5: the menu names the current song and its artist, and marks it paused")
 func menuNamesTheSong() {
-    #expect(Array(MenuBarMenu(snapshot: snapshot(.playing)).items.prefix(2))
-        == [.song("Tetris", artworkFile: nil), .info("LPO — Greatest")])
-    #expect(MenuBarMenu(snapshot: snapshot(.paused)).items.first == .song("Paused: Tetris", artworkFile: nil))
-}
-
-@Test("MB-SC-7: the song line carries the current song's artwork when there is one, and none otherwise",
-      arguments: [ArtworkFile.current, nil] as [String?])
-func songLineCarriesArtwork(artwork: String?) {
-    #expect(MenuBarMenu(snapshot: snapshot(.playing, artwork: artwork)).items.first
-        == .song("Tetris", artworkFile: artwork))
+    #expect(Array(MenuBarMenu(snapshot: snapshot(.playing)).items.prefix(2)) == [.info("Tetris"), .info("LPO — Greatest")])
+    #expect(MenuBarMenu(snapshot: snapshot(.paused)).items.first == .info("Paused: Tetris"))
 }
 
 @Test("MB-SC-6: Quit is always the last item", arguments: [PlayerState.playing, .paused, .notPlaying])
