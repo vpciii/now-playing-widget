@@ -111,6 +111,12 @@ like.
       its out-of-date device and simulator components, unrelated)
 - [x] Owner confirms the control icons and the artwork appear in the
       menu (2026-12-16)
-- [ ] Owner confirms each command works with the widget hidden, the
-      play/pause and like titles flip after use, choosing the title
-      brings Music forward, and the artwork changes with the song
+- [x] Owner confirms the controls work from the menu (2026-12-16)
+- [x] Like works from the menu for a song played from an album or
+      playlist (owner, 2026-12-16). For a song played from a station it
+      does nothing, and neither does Music's own Favorite star: Music
+      keeps no Favorite for station playback. Not a fault of this
+      feature; noted in the README's limitations.
+- [ ] Owner confirms the play/pause and like titles flip after use,
+      choosing the title brings Music forward, and the artwork changes
+      with the song
