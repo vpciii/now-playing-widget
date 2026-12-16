@@ -104,9 +104,13 @@ like.
 
 ## Verification
 
-- [ ] `swift test` passes in `Packages/NowPlayingCore`
-- [ ] `scripts/check-traceability.sh` passes
-- [ ] Owner confirms on the Mac: the menu shows the song and each item
-      works with the widget hidden; the play/pause and like titles flip
-      after use; choosing the title brings Music forward; the artwork
-      appears beside the title and changes with the song
+- [x] `swift test` passes in `Packages/NowPlayingCore` (owner's Mac,
+      2026-12-16; the install that followed only runs after it passes)
+- [x] `scripts/check-traceability.sh` passes
+- [x] Release build installs (2026-12-16; Xcode printed warnings about
+      its out-of-date device and simulator components, unrelated)
+- [x] Owner confirms the control icons and the artwork appear in the
+      menu (2026-12-16)
+- [ ] Owner confirms each command works with the widget hidden, the
+      play/pause and like titles flip after use, choosing the title
+      brings Music forward, and the artwork changes with the song
