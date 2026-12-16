@@ -1,0 +1,94 @@
+# Spec: Controls in the menu bar item
+
+- **Status:** Approved
+- **Date:** 2026-12-16
+- **Author:** Claude (draft), at the owner's request 2026-12-16
+- **Related specs:** [Now Playing desktop widget](../now-playing-widget/spec.md) (frozen)
+
+> Editable while `Draft` / `Under review` / `Approved`; freezes once the
+> PR that marks it `Implemented` merges. Ids carry the `MB-` prefix so
+> they do not collide with the widget spec's.
+
+## Problem
+
+Desktop widgets are only visible when the desktop is. With windows open,
+the owner cannot reach the widget's controls without moving them aside.
+The host app already has a menu bar item, which is always reachable, but
+it only offers Quit.
+
+## Goals
+
+1. The owner can go back, play/pause, skip and like from the menu bar
+   item, without the widget being visible and without bringing Music
+   forward.
+2. The menu shows enough to know what those controls will act on.
+
+## Non-goals
+
+- Controls the widget does not have (see the widget spec's non-goals).
+- Global keyboard shortcuts.
+- Showing the upcoming song or artwork in the menu.
+
+## Requirements
+
+Terms in *italics* are defined in `docs/glossary.md`.
+
+- **MB-R-1 (MUST)** While Music is playing or paused, the menu bar
+  item's menu offers back, play/pause, next and like, in the widget's
+  order.
+- **MB-R-2 (MUST)** Each menu command issues exactly the command the
+  widget's matching control issues, over the *supported route*, whether
+  or not the *queue source* works.
+- **MB-R-3 (MUST)** Each command's title says what choosing it will do:
+  "Pause" while playing and "Play" while paused; "Like" when the
+  *current song* is not *liked* and "Remove Like" when it is.
+- **MB-R-4 (MUST NOT)** The menu offers no controls in the "not playing"
+  state; it says "Not playing".
+- **MB-R-5 (MUST)** The menu names the *current song*, its artist and
+  album, and marks it when paused.
+- **MB-R-6 (MUST)** Quit stays in the menu, as its last item (widget
+  spec R-9).
+
+## Success criteria
+
+- **MB-SC-1** — Given a playing or paused *snapshot*, the menu's
+  commands are back, play/pause, next, like. (MB-R-1)
+- **MB-SC-2** — The menu's commands equal the widget layout's controls
+  for the same *snapshot*, each issues exactly one command, and they are
+  offered when the *queue source* has failed. (MB-R-2)
+- **MB-SC-3** — Play/pause is titled "Pause" when playing and "Play"
+  when paused; like is "Like" or "Remove Like" by the *rating*. (MB-R-3)
+- **MB-SC-4** — A "not playing" *snapshot*, or none yet, gives a menu
+  with no commands whose first line is "Not playing". (MB-R-4)
+- **MB-SC-5** — A playing menu starts with the title and then
+  "artist — album"; a paused one starts with "Paused: " and the title.
+  (MB-R-5)
+- **MB-SC-6** — Quit is the last item in every state. (MB-R-6)
+
+## Traceability
+
+| SC | Requirement | Test |
+|---|---|---|
+| MB-SC-1 | MB-R-1 | `NowPlayingCoreTests/MenuBarMenuTests.swift::menuOffersControls` |
+| MB-SC-2 | MB-R-2 | `NowPlayingCoreTests/MenuBarMenuTests.swift::menuCommandsMatchWidget`, `…::menuIndependentOfQueueSource` |
+| MB-SC-3 | MB-R-3 | `NowPlayingCoreTests/MenuBarMenuTests.swift::menuTitlesSayWhatHappens` |
+| MB-SC-4 | MB-R-4 | `NowPlayingCoreTests/MenuBarMenuTests.swift::notPlayingMenuHasNoControls` |
+| MB-SC-5 | MB-R-5 | `NowPlayingCoreTests/MenuBarMenuTests.swift::menuNamesTheSong` |
+| MB-SC-6 | MB-R-6 | `NowPlayingCoreTests/MenuBarMenuTests.swift::quitIsLast` |
+
+## Design
+
+`MenuBarMenu` in the core package builds the menu's items from a
+*snapshot*, taking its commands and icons from `WidgetLayout` so the two
+cannot drift apart. The coordinator publishes each *snapshot* it writes;
+the menu observes it and calls the coordinator's `perform`, the same
+path a relayed widget press takes, including the fresh readings after a
+like.
+
+## Verification
+
+- [ ] `swift test` passes in `Packages/NowPlayingCore`
+- [ ] `scripts/check-traceability.sh` passes
+- [ ] Owner confirms on the Mac: the menu shows the song and each item
+      works with the widget hidden; the play/pause and like titles flip
+      after use

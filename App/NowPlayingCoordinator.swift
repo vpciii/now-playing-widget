@@ -1,9 +1,13 @@
 import AppKit
+import Combine
 import NowPlayingCore
 import WidgetKit
 
 /// Watches Music and keeps the widget's snapshot current. Main thread only.
-final class NowPlayingCoordinator {
+/// The menu bar item observes it to show the same state and controls.
+final class NowPlayingCoordinator: ObservableObject {
+    /// The snapshot last written for the widget; nil until the first one.
+    @Published private(set) var snapshot: Snapshot?
     private let music = AppleScriptMusic()
     private let relay = CommandRelay()
     private let queueSource = SwiftScriptQueueSource()
@@ -163,7 +167,8 @@ final class NowPlayingCoordinator {
         }
     }
 
-    private func perform(_ command: PlayerCommand) {
+    /// Carries out a control press, from the widget or the menu bar item.
+    func perform(_ command: PlayerCommand) {
         Log.commands.info("relayed command: \(command.rawValue, privacy: .public)")
         do {
             try CommandDispatcher.handle(notificationName: command.notificationName, commander: music)
@@ -178,6 +183,7 @@ final class NowPlayingCoordinator {
     }
 
     private func publish(_ snapshot: Snapshot) {
+        self.snapshot = snapshot
         do {
             try SharedContainer.write(snapshot)
             WidgetCenter.shared.reloadTimelines(ofKind: WidgetSupport.widgetKind)

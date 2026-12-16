@@ -70,7 +70,11 @@ development build in the `build` folder never does (`HostAppPolicy`).
 Only one copy should exist at a time, since both carry the same widget
 extension.
 
-The menu bar item has a Quit command. Bartender, which the owner runs,
+The menu bar item's menu shows the current song and the widget's
+controls (`MenuBarMenu`, built from the same `WidgetLayout`), and a Quit
+command. It observes the coordinator's latest *snapshot* and calls the
+same `perform` a relayed widget press does (spec
+`specs/menu-bar-controls`). Bartender, which the owner runs,
 hides it by default: the item appeared once Bartender was quit (confirmed
 2026-11-19).
 

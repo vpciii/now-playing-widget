@@ -9,16 +9,37 @@ struct NowPlayingApp: App {
 
     var body: some Scene {
         MenuBarExtra {
-            ForEach(HostAppPolicy.menu, id: \.rawValue) { command in
-                switch command {
-                case .quit:
-                    Button(command.title) { NSApplication.shared.terminate(nil) }
-                        .keyboardShortcut("q")
-                }
-            }
+            MenuBarContent(coordinator: delegate.coordinator)
         } label: {
             Image(nsImage: MenuBarIcon.image)
                 .accessibilityLabel("Now Playing")
+        }
+    }
+}
+
+/// The menu bar item's menu: the song and the widget's controls, so Music can
+/// be controlled while the widget is hidden (menu bar controls spec), and Quit.
+struct MenuBarContent: View {
+    @ObservedObject var coordinator: NowPlayingCoordinator
+
+    var body: some View {
+        let menu = MenuBarMenu(snapshot: coordinator.snapshot)
+        ForEach(Array(menu.items.enumerated()), id: \.offset) { _, item in
+            switch item {
+            case .info(let text):
+                Text(text)
+            case .command(let command, let title, let systemImage):
+                Button {
+                    coordinator.perform(command)
+                } label: {
+                    Label(title, systemImage: systemImage)
+                }
+            case .separator:
+                Divider()
+            case .quit:
+                Button(HostAppPolicy.MenuCommand.quit.title) { NSApplication.shared.terminate(nil) }
+                    .keyboardShortcut("q")
+            }
         }
     }
 }
@@ -66,7 +87,7 @@ struct MainAppLoginItem: LoginItemRegistering {
 }
 
 final class AppDelegate: NSObject, NSApplicationDelegate {
-    private let coordinator = NowPlayingCoordinator()
+    let coordinator = NowPlayingCoordinator()
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         registerLoginItem()

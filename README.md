@@ -56,7 +56,9 @@ login. Then:
 3. **Play something in Music.**
 
 The app has no window and no Dock icon. It lives in the menu bar as a
-pair of beamed notes, with a Quit command.
+pair of beamed notes. Its menu shows the current song and has the same
+controls as the widget (Back, Play/Pause, Next, Like), so you can use
+them while windows cover the widget, plus Quit.
 
 ## Using it
 
@@ -137,6 +139,7 @@ layers over it.
 
 - [Spec](specs/now-playing-widget/spec.md), [plan](specs/now-playing-widget/plan.md)
   and [tasks](specs/now-playing-widget/tasks.md)
+- [Menu bar controls spec](specs/menu-bar-controls/spec.md)
 - [Architecture](docs/architecture.md)
 - [Glossary](docs/glossary.md)
 - [Decisions](docs/adr/)
