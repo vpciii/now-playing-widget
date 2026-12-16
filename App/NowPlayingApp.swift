@@ -28,6 +28,16 @@ struct MenuBarContent: View {
             switch item {
             case .info(let text):
                 Text(text)
+            case .song(let title, let artworkFile):
+                Button {
+                    MusicApp.bringForward()
+                } label: {
+                    if let artwork = MenuArtwork.image(named: artworkFile) {
+                        Label { Text(title) } icon: { Image(nsImage: artwork) }
+                    } else {
+                        Label(title, systemImage: "music.note")
+                    }
+                }
             case .command(let command, let title, let systemImage):
                 Button {
                     coordinator.perform(command)
@@ -41,6 +51,29 @@ struct MenuBarContent: View {
                     .keyboardShortcut("q")
             }
         }
+    }
+}
+
+/// The current song's artwork, sized for a menu item. Menus draw an item's
+/// image at the image's own size, so the size is set on the image itself.
+enum MenuArtwork {
+    static let side: CGFloat = 32
+
+    static func image(named file: String?) -> NSImage? {
+        // Read afresh each time: the file keeps its name when the song changes.
+        guard let file, let url = SharedContainer.url()?.appendingPathComponent(file),
+              let image = NSImage(contentsOf: url) else { return nil }
+        image.size = NSSize(width: side, height: side)
+        return image
+    }
+}
+
+enum MusicApp {
+    /// Opens Music, or brings it to the front if it is running.
+    static func bringForward() {
+        guard let music = NSWorkspace.shared.urlForApplication(withBundleIdentifier: AppleScriptMusic.musicBundleID)
+        else { return }
+        NSWorkspace.shared.openApplication(at: music, configuration: NSWorkspace.OpenConfiguration())
     }
 }
 
@@ -111,9 +144,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// Clicking the widget outside its controls opens this app with a URL;
     /// bring Music forward (spec R-13).
     func application(_ application: NSApplication, open urls: [URL]) {
-        guard let music = NSWorkspace.shared.urlForApplication(withBundleIdentifier: AppleScriptMusic.musicBundleID)
-        else { return }
-        NSWorkspace.shared.openApplication(at: music, configuration: NSWorkspace.OpenConfiguration())
+        MusicApp.bringForward()
     }
 
     func applicationWillTerminate(_ notification: Notification) {

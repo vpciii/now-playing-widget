@@ -27,7 +27,7 @@ it only offers Quit.
 
 - Controls the widget does not have (see the widget spec's non-goals).
 - Global keyboard shortcuts.
-- Showing the upcoming song or artwork in the menu.
+- Showing the upcoming song in the menu.
 
 ## Requirements
 
@@ -48,6 +48,10 @@ Terms in *italics* are defined in `docs/glossary.md`.
   album, and marks it when paused.
 - **MB-R-6 (MUST)** Quit stays in the menu, as its last item (widget
   spec R-9).
+- **MB-R-7 (SHOULD)** The song's title line shows the *current song*'s
+  artwork as its icon when there is one, and choosing it brings Music to
+  the front (as the widget's artwork does, widget spec R-13). Added
+  2026-12-16 at the owner's request.
 
 ## Success criteria
 
@@ -64,6 +68,8 @@ Terms in *italics* are defined in `docs/glossary.md`.
   "artist — album"; a paused one starts with "Paused: " and the title.
   (MB-R-5)
 - **MB-SC-6** — Quit is the last item in every state. (MB-R-6)
+- **MB-SC-7** — The song line carries the *snapshot*'s artwork file
+  when it has one, and none when it does not. (MB-R-7)
 
 ## Traceability
 
@@ -75,6 +81,7 @@ Terms in *italics* are defined in `docs/glossary.md`.
 | MB-SC-4 | MB-R-4 | `NowPlayingCoreTests/MenuBarMenuTests.swift::notPlayingMenuHasNoControls` |
 | MB-SC-5 | MB-R-5 | `NowPlayingCoreTests/MenuBarMenuTests.swift::menuNamesTheSong` |
 | MB-SC-6 | MB-R-6 | `NowPlayingCoreTests/MenuBarMenuTests.swift::quitIsLast` |
+| MB-SC-7 | MB-R-7 | `NowPlayingCoreTests/MenuBarMenuTests.swift::songLineCarriesArtwork` |
 
 ## Design
 
@@ -91,4 +98,5 @@ like.
 - [ ] `scripts/check-traceability.sh` passes
 - [ ] Owner confirms on the Mac: the menu shows the song and each item
       works with the widget hidden; the play/pause and like titles flip
-      after use
+      after use; the artwork appears beside the title and changes with
+      the song; choosing the title brings Music forward
