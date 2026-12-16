@@ -10,9 +10,10 @@ public struct MenuBarMenu: Equatable, Sendable {
         /// A line of text that cannot be chosen: the artist and album, or
         /// "Not playing".
         case info(String)
-        /// The current song's title. Choosing it brings Music to the front,
-        /// like clicking the widget's artwork (MB-R-7).
-        case song(String)
+        /// The current song's title, with its artwork file (a name in the
+        /// shared container) when there is one. Choosing it brings Music to
+        /// the front, like clicking the widget's artwork (MB-R-7, MB-R-8).
+        case song(String, artworkFile: String?)
         /// Sends one command to Music, the same one the widget's control sends.
         case command(PlayerCommand, title: String, systemImage: String)
         case separator
@@ -31,7 +32,8 @@ public struct MenuBarMenu: Equatable, Sendable {
         // same commands with the same icons (MB-R-2, MB-R-3).
         let overlay = WidgetLayout(snapshot: snapshot).overlay
         var items: [Item] = []
-        items.append(.song(snapshot.state == .paused ? "Paused: \(song.title)" : song.title))
+        items.append(.song(snapshot.state == .paused ? "Paused: \(song.title)" : song.title,
+                           artworkFile: song.artworkFile))
         let byline = [song.artist, song.album].filter { !$0.isEmpty }.joined(separator: " — ")
         if !byline.isEmpty { items.append(.info(byline)) }
         items.append(.separator)
