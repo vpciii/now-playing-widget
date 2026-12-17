@@ -1,0 +1,114 @@
+# Spec: Podcasts in the widget and menu
+
+- **Status:** Draft
+- **Date:** 2026-12-17
+- **Author:** Claude (draft), at the owner's request 2026-12-16
+- **Related specs:** [Now Playing desktop widget](../now-playing-widget/spec.md)
+  (frozen; lists podcasts as a non-goal),
+  [Menu bar controls](../menu-bar-controls/spec.md)
+- **Related ADRs:** ADR-0001; a new ADR is needed (see Decisions needed)
+
+> Editable while `Draft` / `Under review` / `Approved`; freezes once the
+> PR that marks it `Implemented` merges. Ids carry the `P-` prefix.
+> Nothing is built until the owner approves this spec.
+
+## Problem
+
+The widget and the menu bar item follow the Music app only. When the
+owner listens to a podcast in Apple's Podcasts app, both say "Not
+playing" and offer no controls.
+
+## What was found on the owner's Mac (2026-12-17)
+
+- **The *queue source* sees podcasts.** Run while Podcasts played an
+  episode and Music did not, it returned one item: title "Ethical
+  Schema", artist "The Truth" (the show), album "December 17, 2026"
+  (the release date), and an artwork URL on `mzstatic.com`, which the
+  artwork policy already allows.
+- **No next episode came back.** Not yet known whether Podcasts' Up Next
+  was empty at the time or Podcasts does not publish its queue.
+- **Play/pause works over private MediaRemote.**
+  `MRMediaRemoteSendCommand` with command 2 (toggle play/pause), run
+  through the same `swift` interpreter, paused the episode.
+- **Podcasts is assumed to have no AppleScript dictionary** and to post
+  no track-change notification like Music's. Not checked.
+
+## Goals
+
+1. While Podcasts plays or is paused, the widget and the menu show the
+   episode, its show and its artwork, as they do for a song.
+2. The owner can play/pause and skip within the episode from the widget
+   and the menu.
+3. Music keeps working exactly as it does now.
+
+## Non-goals
+
+- Players other than Music and Podcasts.
+- Liking, rating or saving episodes.
+- Episode descriptions, chapters or playback speed.
+- Choosing which player to follow when both are playing: the one macOS
+  reports as now playing wins.
+
+## Requirements
+
+Terms in *italics* are defined in `docs/glossary.md`.
+
+- **P-R-1 (MUST)** While Podcasts is the app macOS reports as now
+  playing, and is playing or paused, the widget and the menu show the
+  episode title in place of the song title, the show in place of the
+  artist, and the release date in place of the album, as the *queue
+  source* reports them.
+- **P-R-2 (MUST)** Only Podcasts is followed this way. Anything else
+  macOS reports as now playing (a browser, another app) is shown as
+  "not playing", as today.
+- **P-R-3 (MUST)** The episode artwork fills the widget as a song's
+  does, under the same artwork policy (widget spec R-10).
+- **P-R-4 (MUST)** The upcoming item shows the next episode when the
+  *queue source* returns one, and "up next unavailable" otherwise. It is
+  never inferred (widget spec R-6).
+- **P-R-5 (MUST)** The play/pause control toggles Podcasts, and its icon
+  and menu title show which it will do (as widget spec R-20, MB-R-3).
+- **P-R-6 (MUST)** For podcasts, back skips back and next skips forward
+  within the episode, by the amounts Podcasts itself uses. Their icons
+  say so (the skip-back and skip-forward symbols, not the track ones).
+- **P-R-7 (MUST NOT)** No like control is shown for podcasts.
+- **P-R-8 (MUST)** Clicking the widget's artwork or the menu's title
+  brings Podcasts forward, not Music.
+- **P-R-9 (SHOULD)** A change of episode, or between playing and
+  paused, shows within 5 seconds.
+- **P-R-10 (MUST)** When the *queue source* fails, podcasts show as
+  "not playing"; Music playback is unaffected (widget spec R-5, R-18).
+- **P-R-11 (MUST)** Music playback behaves exactly as before: every
+  existing test still passes unchanged.
+
+## Success criteria
+
+To be written with the plan, once the open questions below are answered:
+one or more tests per requirement, cited as `P-SC-n`, except P-R-9,
+which is measured.
+
+## Decisions needed from the owner
+
+1. **Rely further on the private route.** Podcast details, state and
+   controls would all come from private MediaRemote, where today only
+   "up next" does. A macOS or Xcode update that closes the route would
+   take podcast support away entirely; Music would keep working. Needs a
+   new ADR extending ADR-0001.
+2. **Polling.** Without a notification from Podcasts, the host app must
+   ask MediaRemote every few seconds while Music is not playing. Each
+   check starts the `swift` interpreter (about 0.2 s of work per check
+   measured for the queue; startup cost not yet measured). The
+   alternative is one long-running interpreter process that MediaRemote
+   notifies of changes: lighter, but a background process to keep alive.
+
+## Open questions
+
+- [ ] Does the *queue source* return the next episode when Podcasts' Up
+      Next has one?
+- [ ] Which MediaRemote command numbers skip back and forward, and does
+      Podcasts honour them? (Play/pause is 2, confirmed.)
+- [ ] How do we read the now-playing app's bundle identifier and the
+      playing/paused state, elapsed time and duration from MediaRemote?
+- [ ] Does Podcasts post any distributed notification on changes?
+- [ ] Cost of polling: interpreter startup time and CPU on the owner's
+      Mac.
