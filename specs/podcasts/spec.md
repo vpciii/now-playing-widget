@@ -1,12 +1,13 @@
 # Spec: Podcasts in the widget and menu
 
-- **Status:** Draft
+- **Status:** Approved
 - **Date:** 2026-12-17
-- **Author:** Claude (draft), at the owner's request 2026-12-16
+- **Author:** Claude (draft), at the owner's request 2026-12-16;
+  approved by the owner 2026-12-17
 - **Related specs:** [Now Playing desktop widget](../now-playing-widget/spec.md)
   (frozen; lists podcasts as a non-goal),
   [Menu bar controls](../menu-bar-controls/spec.md)
-- **Related ADRs:** ADR-0001; a new ADR is needed (see Decisions needed)
+- **Related ADRs:** ADR-0001, ADR-0003
 
 > Editable while `Draft` / `Under review` / `Approved`; freezes once the
 > PR that marks it `Implemented` merges. Ids carry the `P-` prefix.
@@ -92,16 +93,20 @@ which is measured.
 1. **Rely further on the private route.** Podcast details, state and
    controls would all come from private MediaRemote, where today only
    "up next" does. A macOS or Xcode update that closes the route would
-   take podcast support away entirely; Music would keep working. Needs a
-   new ADR extending ADR-0001.
+   take podcast support away entirely; Music would keep working.
+   **Decided 2026-12-17: accepted by the owner (ADR-0003).**
 2. **Polling.** Without a notification from Podcasts, the host app must
    ask MediaRemote every few seconds while Music is not playing. Each
    check starts the `swift` interpreter (about 0.2 s of work per check
    measured for the queue; startup cost not yet measured). The
    alternative is one long-running interpreter process that MediaRemote
    notifies of changes: lighter, but a background process to keep alive.
+   **To be decided after measuring both** (`spikes/podcasts`).
 
 ## Open questions
+
+Each is answered by a script in `spikes/podcasts` (see its README), run
+on the owner's Mac.
 
 - [ ] Does the *queue source* return the next episode when Podcasts' Up
       Next has one?
