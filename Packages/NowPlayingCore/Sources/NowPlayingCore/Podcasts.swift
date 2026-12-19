@@ -54,6 +54,31 @@ public struct PodcastReading: Equatable, Sendable {
 
     public var queueResult: QueueResult { .items(queue) }
 
+    /// The same reading `seconds` later: the position moves on while
+    /// playing.
+    public func advanced(by seconds: TimeInterval) -> PodcastReading {
+        var later = self
+        if playing, let position { later.position = position + max(0, seconds) }
+        return later
+    }
+
+    /// Whether this reading, taken `seconds` after `previous`, says nothing
+    /// new. Podcasts reports one change as a burst of identical lines over a
+    /// couple of seconds (measured 2026-12-19), and each would reload the
+    /// widget. A skip within the episode is not a repeat, because the
+    /// widget's stale entry depends on the position.
+    public func isRepeat(of previous: PodcastReading, after seconds: TimeInterval) -> Bool {
+        var mine = self, theirs = previous.advanced(by: seconds)
+        let drift = abs((mine.position ?? 0) - (theirs.position ?? 0))
+        mine.position = nil
+        theirs.position = nil
+        return mine == theirs && drift < Self.repeatTolerance
+    }
+
+    /// How far the position may differ from where it should be for a line
+    /// still to count as a repeat. Skips are 15 s or more.
+    public static let repeatTolerance: TimeInterval = 2
+
     /// The episode's artwork, if its URL passes the artwork policy (P-R-3).
     public var currentArtwork: ApprovedArtworkURL? {
         ArtworkURLPolicy.approve(ArtworkTemplate.fill(artworkURL))

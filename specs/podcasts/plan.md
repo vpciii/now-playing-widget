@@ -104,7 +104,7 @@ and the MediaRemote calls are checked on the owner's Mac.
    parser, builder, layout and menu changes, command mapping. Tests for
    P-SC-1 to P-SC-8, P-SC-10, P-SC-11. `swift test` passes (owner's
    Mac, 2026-12-19).
-2. **Watcher script and process** `[~]` — the script, `PodcastWatcher`,
+2. **Watcher script and process** `[x]` — the script, `PodcastWatcher`,
    restart with backoff, logging. On the Mac: a line per pause, play
    and episode change; idle CPU measured.
    - [x] Lines for pause, play and three episode changes, each within
@@ -116,9 +116,10 @@ and the MediaRemote calls are checked on the owner's Mac.
          about 230 MB resident, almost all of it the `swift` interpreter
          (`swift-frontend -interpret`). A compiled watcher would be far
          smaller but is refused by MediaRemote's signature check
-         (ADR-0001). Owner to decide whether the memory is acceptable.
-   - [ ] A line with `podcast=false` once Music plays
-3. **Wire it up** — coordinator chooses the player, routes commands,
+         (ADR-0001). **Accepted by the owner, 2026-12-19.**
+   - [ ] A line with `podcast=false` once Music plays (moved to task 3,
+         where switching back to Music is checked anyway)
+3. **Wire it up** `[~]` — coordinator chooses the player, routes commands,
    brings the right app forward. On the Mac: the widget and menu show
    and control a podcast; switching back to Music works; P-R-9 measured.
 4. **Close out** — docs, README, delete `spikes/podcasts`, spec marked

@@ -19,7 +19,7 @@ struct NowPlayingWidget: Widget {
                 .widgetURL(URL(string: "nowplaying://open-music"))
         }
         .configurationDisplayName("Now Playing")
-        .description("The song playing in Music and the one coming up next.")
+        .description("The song or podcast playing now and what comes up next.")
         .supportedFamilies(WidgetSupport.supportedFamilies)
         // The artwork fills the whole widget, edge to edge.
         .contentMarginsDisabled()

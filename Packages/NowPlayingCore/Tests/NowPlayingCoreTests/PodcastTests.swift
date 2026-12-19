@@ -173,3 +173,33 @@ func playerRoundTrips() throws {
     #expect(read.current == snapshot.current)
     #expect(read.upcoming == snapshot.upcoming)
 }
+
+@Test("A line that repeats the last one apart from time passing is a repeat; a skip, pause or new episode is not")
+func repeatedLines() throws {
+    let first = try #require(PodcastLineParser.parse(line(), now: now))
+    var same = first
+    same.position = (first.position ?? 0) + 1.5
+    #expect(same.isRepeat(of: first, after: 1.5))
+
+    var skipped = first
+    skipped.position = (first.position ?? 0) + 31.5
+    #expect(!skipped.isRepeat(of: first, after: 1.5))
+    var back = first
+    back.position = (first.position ?? 0) - 13.5
+    #expect(!back.isRepeat(of: first, after: 1.5))
+
+    var paused = same
+    paused.playing = false
+    #expect(!paused.isRepeat(of: first, after: 1.5))
+    var other = same
+    other.title = "By Any Means"
+    #expect(!other.isRepeat(of: first, after: 1.5))
+}
+
+@Test("A reading advanced in time moves its position on only while playing")
+func advancedReading() throws {
+    let playing = try #require(PodcastLineParser.parse(line(), now: now))
+    #expect(playing.advanced(by: 5).position == (playing.position ?? 0) + 5)
+    let paused = try #require(PodcastLineParser.parse(line(playing: false), now: now))
+    #expect(paused.advanced(by: 5).position == paused.position)
+}
