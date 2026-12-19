@@ -101,19 +101,36 @@ which is measured.
    measured for the queue; startup cost not yet measured). The
    alternative is one long-running interpreter process that MediaRemote
    notifies of changes: lighter, but a background process to keep alive.
-   **To be decided after measuring both** (`spikes/podcasts`).
+   **Measured 2026-12-19: polling costs about a third of a core, so it
+   is ruled out;** the long-running process is the plan if `watch.swift`
+   shows MediaRemote notifies it.
 
 ## Open questions
 
 Each is answered by a script in `spikes/podcasts` (see its README), run
 on the owner's Mac.
 
-- [ ] Does the *queue source* return the next episode when Podcasts' Up
-      Next has one?
-- [ ] Which MediaRemote command numbers skip back and forward, and does
-      Podcasts honour them? (Play/pause is 2, confirmed.)
-- [ ] How do we read the now-playing app's bundle identifier and the
-      playing/paused state, elapsed time and duration from MediaRemote?
-- [ ] Does Podcasts post any distributed notification on changes?
-- [ ] Cost of polling: interpreter startup time and CPU on the owner's
-      Mac.
+- [x] Does the *queue source* return the next episode? **Yes
+      (2026-12-19).** With Podcasts set to continue automatically, a
+      queue request for five items returned the current episode and the
+      next four.
+- [ ] Which MediaRemote commands skip back and forward? **Forward:
+      command 4 ("next track") moved the episode about 30 s on
+      (2026-12-19).** Commands 12, 13, 17 and 18 were accepted but did
+      nothing. Back: command 5 ("previous track") is the likely match,
+      not yet tested. (Play/pause is 2.)
+- [x] How do we tell Podcasts is playing, and read its state? **Answered
+      2026-12-19:** `MRMediaRemoteGetNowPlayingApplicationPID` gives the
+      process (bundle `com.apple.podcasts`);
+      `MRMediaRemoteGetNowPlayingApplicationIsPlaying` gives playing or
+      paused; `MRMediaRemoteGetNowPlayingInfo` gives title, artist (the
+      show), album (the date), artwork URL (`ArtworkIdentifier`),
+      duration, elapsed time, playback rate and timestamp, with
+      `ContentType = podcast`. Each answered in about 0.01 s.
+- [ ] Does MediaRemote notify a long-running process of changes?
+      (`watch.swift`, not yet run.)
+- [x] Cost of polling. **Measured 2026-12-19:** one check through the
+      interpreter took 1.9 s and 1.6 s of CPU, almost all of it starting
+      `swift`. Polling every 5 s would keep about a third of a core busy
+      while Music is not playing, so polling is ruled out unless nothing
+      else works.
