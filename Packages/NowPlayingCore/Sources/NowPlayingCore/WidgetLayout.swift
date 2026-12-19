@@ -75,12 +75,17 @@ public struct WidgetLayout: Equatable, Sendable {
             upNextArtworkFile: snapshot.upcoming?.artworkFile,
             showsScrim: true,
             controls: [
-                Control(command: .back, systemImage: "backward.fill"),
+                // For podcasts, back and next skip within the episode, and
+                // their icons say by how much (P-R-6).
+                Control(command: .back,
+                        systemImage: snapshot.player == .podcasts ? "gobackward.15" : "backward.fill"),
                 // The icon shows what a press will do.
                 Control(command: .playpause, systemImage: snapshot.state == .playing ? "pause.fill" : "play.fill"),
-                Control(command: .next, systemImage: "forward.fill"),
+                Control(command: .next,
+                        systemImage: snapshot.player == .podcasts ? "goforward.30" : "forward.fill"),
             ],
-            ratingControls: [
+            // Episodes cannot be liked (P-R-7).
+            ratingControls: snapshot.player == .podcasts ? [] : [
                 snapshot.rating == .liked
                     ? Control(command: .removeLike, systemImage: "hand.thumbsup.fill")
                     : Control(command: .like, systemImage: "hand.thumbsup"),

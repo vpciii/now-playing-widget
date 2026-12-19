@@ -113,6 +113,22 @@ Terms in *italics* are defined in `docs/glossary.md`.
 - **P-SC-11** — A *snapshot* file written before podcasts existed reads
   as Music, and every pre-existing test passes unchanged. (P-R-11)
 
+## Traceability
+
+| SC | Requirement | Test |
+|---|---|---|
+| P-SC-1 | P-R-1 | `NowPlayingCoreTests/PodcastTests.swift::podcastSnapshotFields`, `…::podcastPositionAdvances` |
+| P-SC-2 | P-R-2 | `NowPlayingCoreTests/PodcastTests.swift::otherAppsAreNotFollowed` |
+| P-SC-3 | P-R-3 | `NowPlayingCoreTests/PodcastTests.swift::podcastArtworkPolicy` |
+| P-SC-4 | P-R-4 | `NowPlayingCoreTests/PodcastTests.swift::podcastUpcoming` |
+| P-SC-5 | P-R-5 | `NowPlayingCoreTests/PodcastTests.swift::podcastPlayPause` |
+| P-SC-6 | P-R-6 | `NowPlayingCoreTests/PodcastTests.swift::podcastSkips` |
+| P-SC-7 | P-R-7 | `NowPlayingCoreTests/PodcastTests.swift::podcastHasNoLike` |
+| P-SC-8 | P-R-8 | `NowPlayingCoreTests/PodcastTests.swift::appToBringForward` |
+| — | P-R-9 | measured on the owner's Mac (task 3) |
+| P-SC-10 | P-R-10 | `NowPlayingCoreTests/PodcastTests.swift::malformedLines`, `…::musicUnaffected` |
+| P-SC-11 | P-R-11 | `NowPlayingCoreTests/PodcastTests.swift::oldSnapshotReadsAsMusic`, `…::playerRoundTrips`; all earlier tests unchanged |
+
 ## Decisions needed from the owner
 
 1. **Rely further on the private route.** Podcast details, state and

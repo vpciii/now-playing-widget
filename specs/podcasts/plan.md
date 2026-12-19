@@ -1,8 +1,8 @@
 # Plan: Podcasts in the widget and menu
 
-- **Status:** Draft
+- **Status:** Approved
 - **Date:** 2026-12-19
-- **Author:** Claude (draft)
+- **Author:** Claude (draft); approved by the owner 2026-12-19
 - **Spec:** ./spec.md
 - **Related ADRs:** ADR-0001, ADR-0003
 
@@ -54,7 +54,9 @@ named by the player.
 - Core: `Snapshot` (`player`), new `PodcastReading` and
   `PodcastLineParser`, `SnapshotBuilder` (podcast input), `WidgetLayout`
   and `MenuBarMenu` (podcast icons, titles, no like),
-  `PlayerCommand.mediaRemoteCommand`, `HostApp` for the bundle to open.
+  `PlayerCommand.mediaRemoteCommand`, `CommandRoute`, `Player` with the
+  bundle to open, `ArtworkTemplate` (Podcasts' artwork URLs are
+  templates such as `{w}x{h}bb.{f}`; filled as 600×600 JPEG).
 - `Widget/NowPlayingWidget.swift` — none expected beyond rendering the
   layout it is given.
 - `docs/architecture.md`, `docs/glossary.md` (*podcast watcher*,
@@ -98,7 +100,7 @@ and the MediaRemote calls are checked on the owner's Mac.
 
 ## Tasks
 
-1. **Core model** — `player` in the snapshot, podcast reading and line
+1. **Core model** `[~]` — `player` in the snapshot, podcast reading and line
    parser, builder, layout and menu changes, command mapping. Tests for
    P-SC-1 to P-SC-8, P-SC-10, P-SC-11. `swift test` passes.
 2. **Watcher script and process** — the script, `PodcastWatcher`,
