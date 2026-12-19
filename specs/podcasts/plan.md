@@ -107,6 +107,12 @@ and the MediaRemote calls are checked on the owner's Mac.
 2. **Watcher script and process** `[~]` — the script, `PodcastWatcher`,
    restart with backoff, logging. On the Mac: a line per pause, play
    and episode change; idle CPU measured.
+   - [x] Lines for pause, play and three episode changes, each within
+         about 0.3 s (owner's Mac, 2026-12-19). One change can give 2 to
+         4 identical lines over about 2 s; task 3 ignores a line that
+         repeats the last apart from position.
+   - [ ] Idle CPU and memory of the watcher (`ps`)
+   - [ ] A line with `podcast=false` once Music plays
 3. **Wire it up** — coordinator chooses the player, routes commands,
    brings the right app forward. On the Mac: the widget and menu show
    and control a podcast; switching back to Music works; P-R-9 measured.
