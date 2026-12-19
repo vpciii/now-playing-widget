@@ -85,8 +85,8 @@ Watcher line (internal contract, one per change):
    keeps working. Accepted.
 2. **The watcher dies or hangs.** Restart with backoff; a hung watcher
    (no line for a play state change) is not detected in this plan.
-3. **Idle cost of the watcher** not yet measured; checked in task 2 with
-   `ps` over a listening hour. If it is high, revisit.
+3. **Idle cost of the watcher.** Measured in task 2: CPU negligible,
+   about 230 MB of memory for the interpreter while the app runs.
 4. **Both apps playing.** MediaRemote names one now-playing app; that
    one wins (spec non-goal). Music's own notifications still trigger
    Music refreshes, which then defer to the podcast if it is the
@@ -111,7 +111,12 @@ and the MediaRemote calls are checked on the owner's Mac.
          about 0.3 s (owner's Mac, 2026-12-19). One change can give 2 to
          4 identical lines over about 2 s; task 3 ignores a line that
          repeats the last apart from position.
-   - [ ] Idle CPU and memory of the watcher (`ps`)
+   - [x] Idle CPU and memory of the watcher (owner's Mac, 2026-12-19,
+         after a few minutes): 0.0 % CPU and 0.46 s of CPU in total, but
+         about 230 MB resident, almost all of it the `swift` interpreter
+         (`swift-frontend -interpret`). A compiled watcher would be far
+         smaller but is refused by MediaRemote's signature check
+         (ADR-0001). Owner to decide whether the memory is acceptable.
    - [ ] A line with `podcast=false` once Music plays
 3. **Wire it up** — coordinator chooses the player, routes commands,
    brings the right app forward. On the Mac: the widget and menu show
