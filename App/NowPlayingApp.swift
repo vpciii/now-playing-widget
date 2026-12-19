@@ -162,4 +162,5 @@ enum Log {
     static let queue = Logger(subsystem: subsystem, category: "queue")
     static let widget = Logger(subsystem: subsystem, category: "widget")
     static let commands = Logger(subsystem: subsystem, category: "commands")
+    static let podcasts = Logger(subsystem: subsystem, category: "podcasts")
 }

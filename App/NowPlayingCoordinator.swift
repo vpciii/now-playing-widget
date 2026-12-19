@@ -11,6 +11,9 @@ final class NowPlayingCoordinator: ObservableObject {
     private let music = AppleScriptMusic()
     private let relay = CommandRelay()
     private let queueSource = SwiftScriptQueueSource()
+    /// Reports Podcasts playback. Task 2 of the podcasts plan only logs its
+    /// lines; task 3 makes snapshots from them.
+    private let podcastWatcher = PodcastWatcher()
     private let artworkFetcher = ArtworkFetcher()
     private var observers: [NSObjectProtocol] = []
     /// Bumped on every refresh so answers that arrive after a newer track
@@ -34,10 +37,12 @@ final class NowPlayingCoordinator: ObservableObject {
             if app?.bundleIdentifier == AppleScriptMusic.musicBundleID { self?.refresh() }
         })
         relay.start { [weak self] command in self?.perform(command) }
+        podcastWatcher.start()
         refresh()
     }
 
     func stop() {
+        podcastWatcher.stop()
         generation += 1
         publish(.notPlaying(at: Date()))
     }

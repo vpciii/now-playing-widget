@@ -100,10 +100,11 @@ and the MediaRemote calls are checked on the owner's Mac.
 
 ## Tasks
 
-1. **Core model** `[~]` — `player` in the snapshot, podcast reading and line
+1. **Core model** `[x]` — `player` in the snapshot, podcast reading and line
    parser, builder, layout and menu changes, command mapping. Tests for
-   P-SC-1 to P-SC-8, P-SC-10, P-SC-11. `swift test` passes.
-2. **Watcher script and process** — the script, `PodcastWatcher`,
+   P-SC-1 to P-SC-8, P-SC-10, P-SC-11. `swift test` passes (owner's
+   Mac, 2026-12-19).
+2. **Watcher script and process** `[~]` — the script, `PodcastWatcher`,
    restart with backoff, logging. On the Mac: a line per pause, play
    and episode change; idle CPU measured.
 3. **Wire it up** — coordinator chooses the player, routes commands,

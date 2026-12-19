@@ -1,0 +1,188 @@
+// The podcast watcher (podcasts spec, plan; ADR-0003). Not compiled into
+// the app: the host app copies this file to a .swift file and runs it with
+// Xcode's `swift` interpreter, because private MediaRemote only answers
+// Apple-signed callers. It runs until its standard input closes, which
+// happens when the host app quits or dies.
+//
+// Output: one JSON object per line, at start and after each change:
+//   {"app": bundle id or null, "playing": Bool, "title", "artist", "album",
+//    "artworkURL"?, "duration"?, "elapsed"?, "timestamp"? (ISO-8601),
+//    "queue": [{"title","artist","album","artworkURL"?}...]}
+// Input: one MediaRemote command number per line (2 play/pause,
+// 4 skip forward, 5 skip back), sent to the now-playing app.
+import AppKit
+import ObjectiveC
+
+func log(_ message: String) {
+    FileHandle.standardError.write(Data((message + "\n").utf8))
+}
+
+guard let handle = dlopen("/System/Library/PrivateFrameworks/MediaRemote.framework/MediaRemote", RTLD_NOW) else {
+    log("MediaRemote not found"); exit(10)
+}
+func load<T>(_ name: String, as type: T.Type) -> T {
+    guard let pointer = dlsym(handle, name) else { log("MediaRemote function missing: \(name)"); exit(11) }
+    return unsafeBitCast(pointer, to: type)
+}
+
+typealias Register = @convention(c) (DispatchQueue) -> Void
+typealias GetPID = @convention(c) (DispatchQueue, @escaping @convention(block) (Int32) -> Void) -> Void
+typealias GetIsPlaying = @convention(c) (DispatchQueue, @escaping @convention(block) (Bool) -> Void) -> Void
+typealias GetInfo = @convention(c) (DispatchQueue, @escaping @convention(block) (CFDictionary?) -> Void) -> Void
+typealias Send = @convention(c) (UInt32, CFDictionary?) -> Bool
+
+let register = load("MRMediaRemoteRegisterForNowPlayingNotifications", as: Register.self)
+let getPID = load("MRMediaRemoteGetNowPlayingApplicationPID", as: GetPID.self)
+let getIsPlaying = load("MRMediaRemoteGetNowPlayingApplicationIsPlaying", as: GetIsPlaying.self)
+let getInfo = load("MRMediaRemoteGetNowPlayingInfo", as: GetInfo.self)
+let send = load("MRMediaRemoteSendCommand", as: Send.self)
+
+// MARK: Reading the queue (as the queue source does, ADR-0001)
+
+/// Kept alive until its answer arrives.
+var queueController: NSObject?
+
+func readQueue(_ done: @escaping ([[String: String]]) -> Void) {
+    guard let requestClass = NSClassFromString("MRPlaybackQueueRequest"),
+          let originClass = NSClassFromString("MROrigin"),
+          let configurationClass = NSClassFromString("MRNowPlayingControllerConfiguration") as? NSObject.Type,
+          let controllerClass = NSClassFromString("MRNowPlayingController") as? NSObject.Type,
+          let method = class_getClassMethod(requestClass, NSSelectorFromString("defaultPlaybackQueueRequestWithRange:"))
+    else { log("queue: MediaRemote classes changed"); return done([]) }
+    typealias MakeRequest = @convention(c) (AnyClass, Selector, NSRange) -> AnyObject?
+    let makeRequest = unsafeBitCast(method_getImplementation(method), to: MakeRequest.self)
+    guard let request = makeRequest(requestClass, NSSelectorFromString("defaultPlaybackQueueRequestWithRange:"),
+                                    NSRange(location: 0, length: 2)),
+          let origin = (originClass as AnyObject).perform(NSSelectorFromString("localOrigin"))?.takeUnretainedValue(),
+          let configuration = (configurationClass.perform(NSSelectorFromString("alloc"))?.takeUnretainedValue() as? NSObject)?
+              .perform(NSSelectorFromString("initWithOrigin:"), with: origin)?.takeUnretainedValue() as? NSObject
+    else { log("queue: could not build the request"); return done([]) }
+    configuration.setValue(request, forKey: "playbackQueueRequest")
+    configuration.setValue(true, forKey: "requestPlaybackQueue")
+    configuration.setValue(true, forKey: "singleShot")
+    guard let controller = (controllerClass.perform(NSSelectorFromString("alloc"))?.takeUnretainedValue() as? NSObject)?
+        .perform(NSSelectorFromString("initWithConfiguration:"), with: configuration)?.takeUnretainedValue() as? NSObject
+    else { log("queue: could not build the controller"); return done([]) }
+    queueController = controller
+
+    let completion: @convention(block) (AnyObject?, AnyObject?) -> Void = { response, error in
+        DispatchQueue.main.async {
+            queueController = nil
+            if let error { log("queue: \(error)"); return done([]) }
+            let items = ((response as? NSObject)?.value(forKey: "playbackQueue") as? NSObject)?
+                .value(forKey: "contentItems") as? [NSObject] ?? []
+            done(items.map { item in
+                let metadata = item.value(forKey: "metadata") as? NSObject
+                func text(_ key: String) -> String? {
+                    guard let value = metadata?.value(forKey: key) else { return nil }
+                    if let url = value as? URL { return url.absoluteString }
+                    return value as? String
+                }
+                var entry = ["title": text("title") ?? "", "artist": text("trackArtistName") ?? "",
+                             "album": text("albumName") ?? ""]
+                if let artwork = text("artworkURL") ?? text("artworkIdentifier") { entry["artworkURL"] = artwork }
+                return entry
+            })
+        }
+    }
+    controller.perform(NSSelectorFromString("performRequestWithCompletion:"), with: completion)
+}
+
+// MARK: Reporting
+
+let iso = ISO8601DateFormatter()
+
+/// Reads everything and prints one line.
+func report() {
+    let group = DispatchGroup()
+    var bundle: String?
+    var playing = false
+    var info: [String: Any] = [:]
+    var queue: [[String: String]] = []
+
+    group.enter()
+    getPID(DispatchQueue.main) { pid in
+        bundle = pid > 0 ? NSRunningApplication(processIdentifier: pid)?.bundleIdentifier : nil
+        group.leave()
+    }
+    group.enter()
+    getIsPlaying(DispatchQueue.main) { value in
+        playing = value
+        group.leave()
+    }
+    group.enter()
+    getInfo(DispatchQueue.main) { dictionary in
+        info = (dictionary as NSDictionary?) as? [String: Any] ?? [:]
+        group.leave()
+    }
+    group.enter()
+    readQueue { items in
+        queue = items
+        group.leave()
+    }
+
+    group.notify(queue: .main) {
+        func value(_ key: String) -> Any? { info["kMRMediaRemoteNowPlayingInfo" + key] }
+        var line: [String: Any] = ["app": bundle ?? NSNull(), "playing": playing, "queue": queue]
+        line["title"] = value("Title") as? String
+        line["artist"] = value("Artist") as? String
+        line["album"] = value("Album") as? String
+        line["artworkURL"] = (value("ArtworkIdentifier") as? String) ?? queue.first?["artworkURL"]
+        line["duration"] = value("Duration") as? Double
+        line["elapsed"] = value("ElapsedTime") as? Double
+        if let date = value("Timestamp") as? Date { line["timestamp"] = iso.string(from: date) }
+        guard var data = try? JSONSerialization.data(withJSONObject: line, options: [.sortedKeys]) else {
+            return log("could not encode a line")
+        }
+        data.append(0x0A)
+        FileHandle.standardOutput.write(data)
+    }
+}
+
+/// Notifications come in bursts (three or four within 0.1 s for one
+/// pause), so wait for the burst to end before reading.
+var pendingReport: DispatchWorkItem?
+func scheduleReport() {
+    pendingReport?.cancel()
+    let work = DispatchWorkItem { report() }
+    pendingReport = work
+    DispatchQueue.main.asyncAfter(deadline: .now() + 0.3, execute: work)
+}
+
+register(DispatchQueue.main)
+let notificationSymbols = [
+    "kMRMediaRemoteNowPlayingInfoDidChangeNotification",
+    "kMRMediaRemoteNowPlayingApplicationIsPlayingDidChangeNotification",
+    "kMRMediaRemoteNowPlayingApplicationDidChangeNotification",
+    "kMRMediaRemoteNowPlayingPlaybackQueueChangedNotification",
+]
+var observers: [NSObjectProtocol] = []
+for symbol in notificationSymbols {
+    // The exported constant holds the notification's real name.
+    let name = dlsym(handle, symbol).map { $0.load(as: CFString.self) as String } ?? symbol
+    observers.append(NotificationCenter.default.addObserver(
+        forName: Notification.Name(name), object: nil, queue: .main) { _ in scheduleReport() })
+}
+
+// MARK: Commands
+
+var inputBuffer = Data()
+FileHandle.standardInput.readabilityHandler = { input in
+    let chunk = input.availableData
+    DispatchQueue.main.async {
+        if chunk.isEmpty { exit(0) } // The host app has gone.
+        inputBuffer.append(chunk)
+        while let newline = inputBuffer.firstIndex(of: 0x0A) {
+            let text = String(decoding: inputBuffer[..<newline], as: UTF8.self)
+            inputBuffer.removeSubrange(...newline)
+            guard let number = UInt32(text.trimmingCharacters(in: .whitespaces)), [2, 4, 5].contains(number) else {
+                log("ignored command: \(text)")
+                continue
+            }
+            if !send(number, nil) { log("command \(number) was not accepted") }
+        }
+    }
+}
+
+report()
+RunLoop.main.run()
