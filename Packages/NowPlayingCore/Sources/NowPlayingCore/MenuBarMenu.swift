@@ -11,10 +11,12 @@ public struct MenuBarMenu: Equatable, Sendable {
         /// "Not playing".
         case info(String)
         /// The current song's title, with its artwork file (a name in the
-        /// shared container) when there is one. Choosing it brings Music to
-        /// the front, like clicking the widget's artwork (MB-R-7, MB-R-8).
+        /// shared container) when there is one. Choosing it brings the
+        /// snapshot's player to the front, like clicking the widget's artwork
+        /// (MB-R-7, MB-R-8, P-R-8).
         case song(String, artworkFile: String?)
-        /// Sends one command to Music, the same one the widget's control sends.
+        /// Sends one command to the player, the same one the widget's control
+        /// sends.
         case command(PlayerCommand, title: String, systemImage: String)
         case separator
         case quit
@@ -39,7 +41,8 @@ public struct MenuBarMenu: Equatable, Sendable {
         items.append(.separator)
         for control in (overlay?.controls ?? []) + (overlay?.ratingControls ?? []) {
             items.append(.command(control.command,
-                                  title: Self.title(for: control.command, state: snapshot.state),
+                                  title: Self.title(for: control.command, state: snapshot.state,
+                                                    player: snapshot.player),
                                   systemImage: control.systemImage))
         }
         items.append(.separator)
@@ -48,10 +51,10 @@ public struct MenuBarMenu: Equatable, Sendable {
     }
 
     /// The menu item's title says what choosing it will do.
-    public static func title(for command: PlayerCommand, state: PlayerState) -> String {
+    public static func title(for command: PlayerCommand, state: PlayerState, player: Player = .music) -> String {
         switch command {
-        case .back: "Back"
-        case .next: "Next"
+        case .back: player == .podcasts ? "Skip Back 15 Seconds" : "Back"
+        case .next: player == .podcasts ? "Skip Forward 30 Seconds" : "Next"
         case .playpause: state == .playing ? "Pause" : "Play"
         case .like: "Like"
         case .removeLike: "Remove Like"

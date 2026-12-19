@@ -3,14 +3,24 @@ import Combine
 import NowPlayingCore
 import WidgetKit
 
-/// Watches Music and keeps the widget's snapshot current. Main thread only.
-/// The menu bar item observes it to show the same state and controls.
+/// Watches Music and Podcasts and keeps the widget's snapshot current. Main
+/// thread only. The menu bar item observes it to show the same state and
+/// controls.
+///
+/// Podcasts is followed while the podcast watcher reports it as the app
+/// macOS calls now playing; otherwise Music, exactly as before (podcasts
+/// spec P-R-1, P-R-11).
 final class NowPlayingCoordinator: ObservableObject {
     /// The snapshot last written for the widget; nil until the first one.
     @Published private(set) var snapshot: Snapshot?
     private let music = AppleScriptMusic()
     private let relay = CommandRelay()
     private let queueSource = SwiftScriptQueueSource()
+    private let podcastWatcher = PodcastWatcher()
+    /// The watcher's latest podcast reading, and when it arrived; nil while
+    /// Podcasts is not the now-playing app or the watcher is down.
+    private var podcast: PodcastReading?
+    private var podcastAt = Date.distantPast
     private let artworkFetcher = ArtworkFetcher()
     private var observers: [NSObjectProtocol] = []
     /// Bumped on every refresh so answers that arrive after a newer track
@@ -34,18 +44,40 @@ final class NowPlayingCoordinator: ObservableObject {
             if app?.bundleIdentifier == AppleScriptMusic.musicBundleID { self?.refresh() }
         })
         relay.start { [weak self] command in self?.perform(command) }
+        podcastWatcher.onReading = { [weak self] reading in self?.received(reading) }
+        podcastWatcher.start()
         refresh()
     }
 
     func stop() {
+        podcastWatcher.stop()
         generation += 1
         publish(.notPlaying(at: Date()))
+    }
+
+    /// A line from the podcast watcher.
+    private func received(_ reading: PodcastReading?) {
+        let now = Date()
+        if let reading, let previous = podcast,
+           reading.isRepeat(of: previous, after: now.timeIntervalSince(podcastAt)) { return }
+        let hadPodcast = podcast != nil
+        podcast = reading
+        podcastAt = now
+        // Back to Music when the podcast goes away (P-R-2, P-R-10).
+        if reading != nil || hadPodcast { refresh() }
     }
 
     private func refresh() {
         generation += 1
         let current = generation
         let now = Date()
+
+        if let podcast {
+            let reading = podcast.advanced(by: now.timeIntervalSince(podcastAt))
+            publish(music: reading.asMusicReading, queue: reading.queueResult, now: now, generation: current,
+                    podcast: reading)
+            return
+        }
 
         let reading: MusicReading?
         do {
@@ -81,8 +113,11 @@ final class NowPlayingCoordinator: ObservableObject {
 
     /// Publishes once any artwork downloads are in place, or straight away
     /// when there are none. Slow downloads publish without the images first
-    /// and once more when they have all arrived.
-    private func publish(music: MusicReading, queue: QueueResult, now: Date, generation current: Int) {
+    /// and once more when they have all arrived. With `podcast`, the
+    /// snapshot follows Podcasts and its artwork comes only from the URLs
+    /// the watcher reported.
+    private func publish(music: MusicReading, queue: QueueResult, now: Date, generation current: Int,
+                         podcast: PodcastReading? = nil) {
         var files: [String: String] = [:]
         var wanted: [(file: String, url: ApprovedArtworkURL)] = []
 
@@ -100,41 +135,52 @@ final class NowPlayingCoordinator: ObservableObject {
         }
 
         func snapshot() -> Snapshot {
-            SnapshotBuilder.build(music: music, queue: queue, now: now,
-                                  currentArtworkFile: files[ArtworkFile.current],
-                                  upcomingArtworkFile: files[ArtworkFile.upcoming])
+            if let podcast {
+                return SnapshotBuilder.build(podcast: podcast, now: now,
+                                             currentArtworkFile: files[ArtworkFile.current],
+                                             upcomingArtworkFile: files[ArtworkFile.upcoming])
+            }
+            return SnapshotBuilder.build(music: music, queue: queue, now: now,
+                                         currentArtworkFile: files[ArtworkFile.current],
+                                         upcomingArtworkFile: files[ArtworkFile.upcoming])
         }
 
-        switch CurrentArtworkSource.choose(music: music, queue: queue) {
-        case .download(let approved):
-            want(ArtworkFile.current, from: approved)
-        case .appleScript:
-            // No URL for this song (a local file, or the queue source failed).
-            // AppleScript can still be returning the previous song's artwork
-            // this soon after a track change, so read it again shortly.
-            downloaded[ArtworkFile.current] = nil
-            let first = self.music.currentArtwork()
-            if let first, ArtworkWriter.write(first, as: ArtworkFile.current) != nil {
-                files[ArtworkFile.current] = ArtworkFile.current
-            } else {
-                ArtworkWriter.remove(ArtworkFile.current)
-            }
-            DispatchQueue.main.asyncAfter(deadline: .now() + 2.5) { [weak self] in
-                guard let self, self.generation == current else { return }
-                let second = self.music.currentArtwork()
-                guard second != first else { return }
-                if let second, ArtworkWriter.write(second, as: ArtworkFile.current) != nil {
+        if let podcast {
+            // Never ask Music over AppleScript for a podcast's artwork.
+            want(ArtworkFile.current, from: podcast.currentArtwork)
+            want(ArtworkFile.upcoming, from: podcast.upcomingArtwork)
+        } else {
+            switch CurrentArtworkSource.choose(music: music, queue: queue) {
+            case .download(let approved):
+                want(ArtworkFile.current, from: approved)
+            case .appleScript:
+                // No URL for this song (a local file, or the queue source failed).
+                // AppleScript can still be returning the previous song's artwork
+                // this soon after a track change, so read it again shortly.
+                downloaded[ArtworkFile.current] = nil
+                let first = self.music.currentArtwork()
+                if let first, ArtworkWriter.write(first, as: ArtworkFile.current) != nil {
                     files[ArtworkFile.current] = ArtworkFile.current
                 } else {
-                    files[ArtworkFile.current] = nil
                     ArtworkWriter.remove(ArtworkFile.current)
                 }
-                Log.music.info("artwork changed on second read; republishing")
-                self.publish(snapshot())
+                DispatchQueue.main.asyncAfter(deadline: .now() + 2.5) { [weak self] in
+                    guard let self, self.generation == current else { return }
+                    let second = self.music.currentArtwork()
+                    guard second != first else { return }
+                    if let second, ArtworkWriter.write(second, as: ArtworkFile.current) != nil {
+                        files[ArtworkFile.current] = ArtworkFile.current
+                    } else {
+                        files[ArtworkFile.current] = nil
+                        ArtworkWriter.remove(ArtworkFile.current)
+                    }
+                    Log.music.info("artwork changed on second read; republishing")
+                    self.publish(snapshot())
+                }
             }
+            want(ArtworkFile.upcoming,
+                 from: ArtworkURLPolicy.approve(SnapshotBuilder.upcomingItem(after: music, in: queue)?.artworkURL))
         }
-        want(ArtworkFile.upcoming,
-             from: ArtworkURLPolicy.approve(SnapshotBuilder.upcomingItem(after: music, in: queue)?.artworkURL))
 
         guard !wanted.isEmpty else {
             publish(snapshot())
@@ -169,7 +215,19 @@ final class NowPlayingCoordinator: ObservableObject {
 
     /// Carries out a control press, from the widget or the menu bar item.
     func perform(_ command: PlayerCommand) {
-        Log.commands.info("relayed command: \(command.rawValue, privacy: .public)")
+        let player = snapshot?.player ?? .music
+        Log.commands.info("relayed command: \(command.rawValue, privacy: .public) for \(player.rawValue, privacy: .public)")
+        switch CommandRoute.route(command, for: player) {
+        case .mediaRemote(let number):
+            // The watcher reports the outcome, so there is nothing to read back.
+            podcastWatcher.send(number)
+            return
+        case .ignored:
+            Log.commands.info("command does not apply to \(player.rawValue, privacy: .public)")
+            return
+        case .appleScript:
+            break
+        }
         do {
             try CommandDispatcher.handle(notificationName: command.notificationName, commander: music)
         } catch {

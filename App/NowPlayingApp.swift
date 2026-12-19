@@ -30,7 +30,7 @@ struct MenuBarContent: View {
                 Text(text)
             case .song(let title, let artworkFile):
                 Button {
-                    MusicApp.bringForward()
+                    PlayerApp.bringForward(coordinator.snapshot?.player)
                 } label: {
                     if let artwork = MenuArtwork.image(named: artworkFile) {
                         Label { Text(title) } icon: { Image(nsImage: artwork) }
@@ -71,12 +71,13 @@ enum MenuArtwork {
     }
 }
 
-enum MusicApp {
-    /// Opens Music, or brings it to the front if it is running.
-    static func bringForward() {
-        guard let music = NSWorkspace.shared.urlForApplication(withBundleIdentifier: AppleScriptMusic.musicBundleID)
-        else { return }
-        NSWorkspace.shared.openApplication(at: music, configuration: NSWorkspace.OpenConfiguration())
+enum PlayerApp {
+    /// Opens the player (Music unless the snapshot follows Podcasts), or
+    /// brings it to the front if it is running (spec R-13, P-R-8).
+    static func bringForward(_ player: Player?) {
+        let bundle = (player ?? .music).bundleIdentifier
+        guard let app = NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundle) else { return }
+        NSWorkspace.shared.openApplication(at: app, configuration: NSWorkspace.OpenConfiguration())
     }
 }
 
@@ -145,9 +146,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     /// Clicking the widget outside its controls opens this app with a URL;
-    /// bring Music forward (spec R-13).
+    /// bring the player forward (spec R-13, P-R-8).
     func application(_ application: NSApplication, open urls: [URL]) {
-        MusicApp.bringForward()
+        PlayerApp.bringForward(coordinator.snapshot?.player)
     }
 
     func applicationWillTerminate(_ notification: Notification) {
@@ -162,4 +163,5 @@ enum Log {
     static let queue = Logger(subsystem: subsystem, category: "queue")
     static let widget = Logger(subsystem: subsystem, category: "widget")
     static let commands = Logger(subsystem: subsystem, category: "commands")
+    static let podcasts = Logger(subsystem: subsystem, category: "podcasts")
 }

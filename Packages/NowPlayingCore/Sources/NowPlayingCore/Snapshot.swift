@@ -40,20 +40,25 @@ public struct Snapshot: Codable, Equatable, Sendable {
     public var expectedEndAt: Date?
     /// The current song's rating as Music last reported it.
     public var rating: Rating
+    /// The app this snapshot follows (podcasts spec). For Podcasts, the
+    /// songs are episodes: title, show as artist, release date as album.
+    public var player: Player
 
     public init(state: PlayerState, current: Song?, upcoming: Song?, updatedAt: Date, expectedEndAt: Date?,
-                rating: Rating = .none) {
+                rating: Rating = .none, player: Player = .music) {
         self.state = state
         self.current = current
         self.upcoming = upcoming
         self.updatedAt = updatedAt
         self.expectedEndAt = expectedEndAt
         self.rating = rating
+        self.player = player
     }
 
     /// Snapshot files written before ratings existed have no `rating` key, and
     /// one written while a dislike control existed may hold a value that is no
-    /// longer known. Both read as no rating.
+    /// longer known. Both read as no rating. Files written before podcasts
+    /// existed have no `player` key and follow Music (P-R-11).
     public init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         state = try container.decode(PlayerState.self, forKey: .state)
@@ -62,6 +67,7 @@ public struct Snapshot: Codable, Equatable, Sendable {
         updatedAt = try container.decode(Date.self, forKey: .updatedAt)
         expectedEndAt = try container.decodeIfPresent(Date.self, forKey: .expectedEndAt)
         rating = (try? container.decodeIfPresent(Rating.self, forKey: .rating)) ?? .none
+        player = (try? container.decodeIfPresent(Player.self, forKey: .player)) ?? .music
     }
 
     public static func notPlaying(at date: Date) -> Snapshot {

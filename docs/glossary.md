@@ -19,3 +19,10 @@
 - **Liked** — the song is a Favorite in Music (`favorited` in Music's
   scripting interface).
 - **Rating** — whether the current song is liked or not.
+- **Player** — the app the *snapshot* follows: Music, or Podcasts while
+  macOS reports Podcasts as the app playing.
+- **Episode** — a podcast episode. Shown in place of a song: its title,
+  its show as the artist, its release date as the album.
+- **Podcast watcher** — the long-running private MediaRemote script that
+  reports Podcasts playback to the host app and carries out its
+  controls (ADR-0003).
