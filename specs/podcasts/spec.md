@@ -1,9 +1,9 @@
 # Spec: Podcasts in the widget and menu
 
-- **Status:** Approved
+- **Status:** Implemented
 - **Date:** 2026-12-17
 - **Author:** Claude (draft), at the owner's request 2026-12-16;
-  approved by the owner 2026-12-17
+  approved by the owner 2026-12-17; implemented 2026-12-19
 - **Related specs:** [Now Playing desktop widget](../now-playing-widget/spec.md)
   (frozen; lists podcasts as a non-goal),
   [Menu bar controls](../menu-bar-controls/spec.md)
@@ -148,8 +148,8 @@ Terms in *italics* are defined in `docs/glossary.md`.
 
 ## Open questions
 
-Each is answered by a script in `spikes/podcasts` (see its README), run
-on the owner's Mac.
+Each was answered by a throwaway script in `spikes/podcasts`, run on the
+owner's Mac and deleted at close-out (in the repository history).
 
 - [x] Does the *queue source* return the next episode? **Yes
       (2026-12-19).** With Podcasts set to continue automatically, a
@@ -179,3 +179,17 @@ on the owner's Mac.
       `swift`. Polling every 5 s would keep about a third of a core busy
       while Music is not playing, so polling is ruled out unless nothing
       else works.
+
+## Verification
+
+- [x] `swift test` passes (owner's Mac, 2026-12-19, after each task)
+- [x] `scripts/check-traceability.sh` passes
+- [x] The watcher reports pause, play and episode changes within about
+      0.3 s; idle cost negligible CPU and about 230 MB of memory,
+      accepted by the owner (plan, task 2)
+- [x] Owner confirms on the Mac (2026-12-19, "looks fine"): episode,
+      show, artwork and next episode shown; skip icons and titles, no
+      like; skip back, skip forward and play/pause from the widget and
+      the menu; changes shown within a few seconds (P-R-9, by eye, not
+      timed); Podcasts brought forward on click; back to Music when
+      Music plays

@@ -1,6 +1,6 @@
 # Plan: Podcasts in the widget and menu
 
-- **Status:** Approved
+- **Status:** Implemented
 - **Date:** 2026-12-19
 - **Author:** Claude (draft); approved by the owner 2026-12-19
 - **Spec:** ./spec.md
@@ -117,10 +117,11 @@ and the MediaRemote calls are checked on the owner's Mac.
          (`swift-frontend -interpret`). A compiled watcher would be far
          smaller but is refused by MediaRemote's signature check
          (ADR-0001). **Accepted by the owner, 2026-12-19.**
-   - [ ] A line with `podcast=false` once Music plays (moved to task 3,
-         where switching back to Music is checked anyway)
-3. **Wire it up** `[~]` — coordinator chooses the player, routes commands,
+   - [x] Back to Music once Music plays (checked in task 3)
+3. **Wire it up** `[x]` — coordinator chooses the player, routes commands,
    brings the right app forward. On the Mac: the widget and menu show
    and control a podcast; switching back to Music works; P-R-9 measured.
-4. **Close out** — docs, README, delete `spikes/podcasts`, spec marked
-   `Implemented` once the owner confirms.
+   Owner confirmed 2026-12-19; P-R-9 judged by eye ("within a few
+   seconds"), not timed.
+4. **Close out** `[x]` — docs, README, delete `spikes/podcasts`, spec
+   marked `Implemented` once the owner confirms.
