@@ -1,0 +1,111 @@
+# Plan: Podcasts in the widget and menu
+
+- **Status:** Draft
+- **Date:** 2026-12-19
+- **Author:** Claude (draft)
+- **Spec:** ./spec.md
+- **Related ADRs:** ADR-0001, ADR-0003
+
+> Editable while `Draft` / `Under review` / `Approved`; freezes with its
+> spec.
+
+## Approach
+
+One new long-running process, the **podcast watcher**: a Swift script
+the host app starts through Xcode's `swift` interpreter at launch and
+keeps running, as the *queue source* is run today (ADR-0001, ADR-0003).
+
+- It registers for MediaRemote now-playing notifications. On start and
+  on every notification it reads the now-playing app, playing state,
+  now-playing info and the first two queue items, and prints **one JSON
+  line** to stdout.
+- It reads **commands from stdin**, one number per line (2 play/pause,
+  4 skip forward, 5 skip back), and sends each with
+  `MRMediaRemoteSendCommand`. Starting the interpreter per press would
+  take about 2 s, measured, so presses go to the running process.
+- If it exits, the host app restarts it after 5 s, then 30 s, then every
+  5 minutes, and logs each failure. While it is down, podcasts show as
+  "not playing" and Music is unaffected.
+
+The host app turns each line into a podcast reading in the core
+package and decides which player the *snapshot* follows:
+
+- If the watcher's latest line says Podcasts is the now-playing app and
+  it is playing or paused, the *snapshot* follows Podcasts.
+- Otherwise it follows Music exactly as today.
+
+The *snapshot* gains a `player` field (`music` / `podcasts`, missing
+reads as `music`). `WidgetLayout` and `MenuBarMenu` choose icons,
+titles and the like control from it. The widget's control intents are
+unchanged: they relay back / playpause / next, and the host app routes
+the press to AppleScript or to the watcher by the current *snapshot*'s
+player. The widget's artwork click and the menu's title open the app
+named by the player.
+
+## Components touched
+
+- `App/Resources/podcast-watcher.swiftscript` — new: the watcher.
+- `App/PodcastWatcher.swift` — new: starts, feeds and restarts the
+  process; hands parsed lines to the coordinator; sends commands.
+- `App/NowPlayingCoordinator.swift` — chooses the player, publishes
+  podcast snapshots, routes commands by player.
+- `App/NowPlayingApp.swift` — `MusicApp.bringForward` becomes "bring
+  the snapshot's player forward".
+- Core: `Snapshot` (`player`), new `PodcastReading` and
+  `PodcastLineParser`, `SnapshotBuilder` (podcast input), `WidgetLayout`
+  and `MenuBarMenu` (podcast icons, titles, no like),
+  `PlayerCommand.mediaRemoteCommand`, `HostApp` for the bundle to open.
+- `Widget/NowPlayingWidget.swift` — none expected beyond rendering the
+  layout it is given.
+- `docs/architecture.md`, `docs/glossary.md` (*podcast watcher*,
+  *episode*), README.
+
+## Data model changes
+
+`snapshot.json` gains `"player": "music" | "podcasts"`. Files without it
+read as `music`, so an installed widget keeps working across the update.
+For podcasts, `current` holds the episode title, the show as `artist`
+and the release date as `album`.
+
+Watcher line (internal contract, one per change):
+
+```
+{"app": "com.apple.podcasts" | "<other bundle>" | null,
+ "playing": true | false,
+ "title", "artist", "album", "artworkURL"?, "duration"?, "elapsed"?,
+ "timestamp"? (ISO-8601),
+ "queue": [{"title", "artist", "album", "artworkURL"?}, ...]}
+```
+
+## Risks
+
+1. **The private route closes** (ADR-0003). Podcasts stop showing; Music
+   keeps working. Accepted.
+2. **The watcher dies or hangs.** Restart with backoff; a hung watcher
+   (no line for a play state change) is not detected in this plan.
+3. **Idle cost of the watcher** not yet measured; checked in task 2 with
+   `ps` over a listening hour. If it is high, revisit.
+4. **Both apps playing.** MediaRemote names one now-playing app; that
+   one wins (spec non-goal). Music's own notifications still trigger
+   Music refreshes, which then defer to the podcast if it is the
+   now-playing app.
+
+## Test strategy
+
+Core tests for every success criterion (`P-SC-n`), with the watcher's
+lines as fixtures taken from the spike output. The process handling
+and the MediaRemote calls are checked on the owner's Mac.
+
+## Tasks
+
+1. **Core model** — `player` in the snapshot, podcast reading and line
+   parser, builder, layout and menu changes, command mapping. Tests for
+   P-SC-1 to P-SC-8, P-SC-10, P-SC-11. `swift test` passes.
+2. **Watcher script and process** — the script, `PodcastWatcher`,
+   restart with backoff, logging. On the Mac: a line per pause, play
+   and episode change; idle CPU measured.
+3. **Wire it up** — coordinator chooses the player, routes commands,
+   brings the right app forward. On the Mac: the widget and menu show
+   and control a podcast; switching back to Music works; P-R-9 measured.
+4. **Close out** — docs, README, delete `spikes/podcasts`, spec marked
+   `Implemented` once the owner confirms.

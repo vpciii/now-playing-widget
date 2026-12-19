@@ -84,9 +84,34 @@ Terms in *italics* are defined in `docs/glossary.md`.
 
 ## Success criteria
 
-To be written with the plan, once the open questions below are answered:
-one or more tests per requirement, cited as `P-SC-n`, except P-R-9,
-which is measured.
+- **P-SC-1** — A podcast reading from Podcasts gives a *snapshot* marked
+  as Podcasts, with the episode, show and date as title, artist and
+  album, unchanged. (P-R-1)
+- **P-SC-2** — A watcher line naming any app other than Podcasts, or no
+  app, gives no podcast reading; with Music not playing, the *snapshot*
+  is "not playing". (P-R-2)
+- **P-SC-3** — A podcast's artwork URL goes through the artwork policy:
+  an `mzstatic.com` URL is used, any other is dropped. (P-R-3)
+- **P-SC-4** — With a second queue item the *snapshot*'s upcoming item
+  is that episode; with one item or a failed queue it is unavailable.
+  (P-R-4)
+- **P-SC-5** — For a podcast *snapshot*, play/pause sends MediaRemote
+  command 2, and its icon and menu title follow playing or paused.
+  (P-R-5)
+- **P-SC-6** — For a podcast *snapshot*, back sends command 5 and next
+  sends command 4, shown with the 15-second back and 30-second forward
+  icons and titles; a Music *snapshot* keeps the track icons and
+  AppleScript commands. (P-R-6)
+- **P-SC-7** — A podcast *snapshot* has no like control in the widget
+  layout or the menu. (P-R-7)
+- **P-SC-8** — The app to bring forward is Podcasts for a podcast
+  *snapshot* and Music otherwise. (P-R-8)
+- **P-R-9** is measured on the owner's Mac, not tested.
+- **P-SC-10** — A watcher that fails, exits or prints a malformed line
+  leaves no podcast reading, and Music readings build *snapshots*
+  exactly as before. (P-R-10)
+- **P-SC-11** — A *snapshot* file written before podcasts existed reads
+  as Music, and every pre-existing test passes unchanged. (P-R-11)
 
 ## Decisions needed from the owner
 
@@ -101,9 +126,9 @@ which is measured.
    measured for the queue; startup cost not yet measured). The
    alternative is one long-running interpreter process that MediaRemote
    notifies of changes: lighter, but a background process to keep alive.
-   **Measured 2026-12-19: polling costs about a third of a core, so it
-   is ruled out;** the long-running process is the plan if `watch.swift`
-   shows MediaRemote notifies it.
+   **Decided 2026-12-19: one long-running process.** Polling would cost
+   about a third of a core, and MediaRemote does notify a running
+   process (see Open questions). See `plan.md`.
 
 ## Open questions
 
@@ -127,8 +152,12 @@ on the owner's Mac.
       show), album (the date), artwork URL (`ArtworkIdentifier`),
       duration, elapsed time, playback rate and timestamp, with
       `ContentType = podcast`. Each answered in about 0.01 s.
-- [ ] Does MediaRemote notify a long-running process of changes?
-      (`watch.swift`, not yet run.)
+- [x] Does MediaRemote notify a long-running process of changes? **Yes
+      (2026-12-19).** After registering, the process received "is
+      playing changed" on pause and play, and "info changed" (which
+      carries a now-playing-item-changed key) within about 0.1 s. An
+      episode change was not captured in the run, nor the idle CPU
+      figure; both are checked when the watcher is built.
 - [x] Cost of polling. **Measured 2026-12-19:** one check through the
       interpreter took 1.9 s and 1.6 s of CPU, almost all of it starting
       `swift`. Polling every 5 s would keep about a third of a core busy
