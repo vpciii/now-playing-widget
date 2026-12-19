@@ -103,6 +103,10 @@ macOS last reports as playing wins.
   "Skip Forward 30 Seconds".
 - There is no like button for episodes.
 - Clicking the artwork or the menu's title brings Podcasts forward.
+- Starting one app does not pause the other: on a Mac, Music and
+  Podcasts can play at the same time. The widget then follows the one
+  you started last, and its controls act on that one, so pause the other
+  in its own app.
 
 ### Muted widgets
 
