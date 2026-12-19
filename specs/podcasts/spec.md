@@ -114,11 +114,11 @@ on the owner's Mac.
       (2026-12-19).** With Podcasts set to continue automatically, a
       queue request for five items returned the current episode and the
       next four.
-- [ ] Which MediaRemote commands skip back and forward? **Forward:
-      command 4 ("next track") moved the episode about 30 s on
-      (2026-12-19).** Commands 12, 13, 17 and 18 were accepted but did
-      nothing. Back: command 5 ("previous track") is the likely match,
-      not yet tested. (Play/pause is 2.)
+- [x] Which MediaRemote commands skip back and forward? **Answered
+      2026-12-19:** command 4 ("next track") skips forward 30 s and
+      command 5 ("previous track") skips back 15 s, the amounts of
+      Podcasts' own buttons. Commands 12, 13, 17 and 18 were accepted
+      but did nothing. (Play/pause is 2.)
 - [x] How do we tell Podcasts is playing, and read its state? **Answered
       2026-12-19:** `MRMediaRemoteGetNowPlayingApplicationPID` gives the
       process (bundle `com.apple.podcasts`);
