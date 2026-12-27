@@ -16,9 +16,8 @@ Podcasts.app ◀─MediaRemote─ podcast watcher ─JSON lines─▶ ▲       
   `PlayerCommand`, `CommandDispatcher`, `TimelinePlan`, `SharedContainer`,
   `ArtworkURLPolicy`, `HostAppPolicy`, `MenuBarMenu`, the podcast
   model (`Player`, `PodcastReading`, `PodcastLineParser`, `CommandRoute`,
-  `ArtworkTemplate`), and `WidgetLayout`, which decides what the widget
-  draws. All unit
-  tests live here.
+  `ArtworkTemplate`), `PodcastWatcherHealth`, and `WidgetLayout`, which
+  decides what the widget draws. All unit tests live here.
 - **`App/`** — the *host app* (`local.nowplaying.app`). A background
   agent with a menu bar item; not sandboxed. `NowPlayingCoordinator`
   observes Music's `com.apple.Music.playerInfo` notification, reads the
@@ -68,9 +67,15 @@ Podcasts.app ◀─MediaRemote─ podcast watcher ─JSON lines─▶ ▲       
   app, playing or paused, title, show, date, artwork URL, duration,
   elapsed time and the next queue item. It reads MediaRemote command
   numbers on stdin (2 play/pause, 4 skip forward 30 s, 5 skip back 15 s)
-  and exits when stdin closes. The host app restarts it after 5 s, 30 s,
-  then every 5 minutes, and drops lines that repeat the last apart from
-  time passing. Measured: negligible CPU, about 230 MB resident.
+  and exits when stdin closes. `0` on stdin asks for a line: the host app
+  sends it every 30 s and kills the watcher if no line has come by the
+  next check (`PodcastWatcherHealth`, spec
+  `specs/podcast-watcher-recovery`). After an exit or a hang podcasts
+  show as "not playing" and the watcher is restarted after 5 s, 30 s,
+  then every 5 minutes, until a run has lasted 5 minutes. The host app
+  drops lines that repeat the last apart from time passing. Measured
+  before the 30 s checks were added: negligible CPU, about 230 MB
+  resident.
 - **Command routing:** a press goes to Music over AppleScript, or to the
   watcher when the *snapshot* follows Podcasts (`CommandRoute`). Like
   does not apply to episodes.

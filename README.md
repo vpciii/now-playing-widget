@@ -132,6 +132,10 @@ To keep widgets in full colour, see System Settings > Desktop & Dock.
   is installed, and look for "watcher" lines in the app's log (below).
   If it stopped after a macOS or Xcode update, Apple may have closed the
   route; Music keeps working.
+- **A podcast stays on screen after it stopped, or drops to "Not
+  playing" for a moment.** The helper has frozen. The app notices within
+  a minute and restarts it by itself; after repeated failures it waits up
+  to 5 minutes between tries.
 - **No menu bar icon.** Menu bar managers such as Bartender hide new
   items by default. Look in the manager's hidden section.
 - **macOS asks for the Music permission again.** The permission is tied
@@ -194,6 +198,7 @@ layers over it.
   and [tasks](specs/now-playing-widget/tasks.md)
 - [Menu bar controls spec](specs/menu-bar-controls/spec.md)
 - [Podcasts spec](specs/podcasts/spec.md) and [plan](specs/podcasts/plan.md)
+- [Podcast watcher recovery spec](specs/podcast-watcher-recovery/spec.md)
 - [Architecture](docs/architecture.md)
 - [Glossary](docs/glossary.md)
 - [Decisions](docs/adr/)

@@ -3,21 +3,26 @@ import NowPlayingCore
 
 /// Runs the podcast watcher script (podcasts plan, ADR-0003) for as long as
 /// the app runs: reads its lines as podcast readings and passes it control
-/// presses. Restarts it after 5 s, 30 s, then every 5 minutes if it exits.
-/// Main thread only.
+/// presses. Restarts it if it exits or stops answering; when, and after what
+/// wait, is decided by `PodcastWatcherHealth`. Main thread only.
 final class PodcastWatcher {
     static let interpreter = URL(fileURLWithPath: "/usr/bin/swift")
-    static let restartDelays: [TimeInterval] = [5, 30, 300]
 
     /// Called with each line's reading: nil when Podcasts is not the
-    /// now-playing app, the line is malformed, or the watcher has stopped.
+    /// now-playing app, the line is malformed, or the watcher has stopped or hung.
     var onReading: ((PodcastReading?) -> Void)?
 
     private var process: Process?
     private var input: FileHandle?
     private var buffer = Data()
-    private var failures = 0
+    private var health = PodcastWatcherHealth()
+    /// Counts the processes started, so that output, exits and checks that
+    /// belong to one already given up on are ignored.
+    private var run = 0
     private var stopped = false
+
+    /// Seconds the Mac has been awake, as `PodcastWatcherHealth` needs.
+    private var uptime: TimeInterval { ProcessInfo.processInfo.systemUptime }
 
     func start() {
         stopped = false
@@ -28,6 +33,8 @@ final class PodcastWatcher {
         }
         guard let script = installScript() else { return }
 
+        run += 1
+        let current = run
         let process = Process()
         process.executableURL = Self.interpreter
         process.arguments = [script.path]
@@ -36,10 +43,13 @@ final class PodcastWatcher {
         process.standardOutput = stdout
         process.standardError = stderr
 
+        // Writing to a watcher that has just died must fail, not end the app.
+        _ = fcntl(stdin.fileHandleForWriting.fileDescriptor, F_SETNOSIGPIPE, 1)
+
         stdout.fileHandleForReading.readabilityHandler = { [weak self] handle in
             let data = handle.availableData
             guard !data.isEmpty else { handle.readabilityHandler = nil; return }
-            DispatchQueue.main.async { self?.received(data) }
+            DispatchQueue.main.async { self?.received(data, run: current) }
         }
         stderr.fileHandleForReading.readabilityHandler = { handle in
             let data = handle.availableData
@@ -48,7 +58,7 @@ final class PodcastWatcher {
         }
         process.terminationHandler = { [weak self] finished in
             let status = finished.terminationStatus
-            DispatchQueue.main.async { self?.exited(status: status) }
+            DispatchQueue.main.async { self?.exited(status: status, run: current) }
         }
 
         do {
@@ -60,11 +70,15 @@ final class PodcastWatcher {
         }
         self.process = process
         input = stdin.fileHandleForWriting
+        buffer.removeAll()
+        health.started(at: uptime)
+        scheduleCheck(run: current)
         Log.podcasts.info("watcher started, pid \(process.processIdentifier, privacy: .public)")
     }
 
     func stop() {
         stopped = true
+        run += 1
         try? input?.close()
         process?.terminate()
         process = nil
@@ -84,12 +98,13 @@ final class PodcastWatcher {
         }
     }
 
-    private func received(_ data: Data) {
+    private func received(_ data: Data, run: Int) {
+        guard run == self.run else { return }
         buffer.append(data)
         while let newline = buffer.firstIndex(of: 0x0A) {
             let line = buffer[buffer.startIndex..<newline]
             buffer.removeSubrange(buffer.startIndex...newline)
-            failures = 0
+            health.heardLine(at: uptime)
             let reading = PodcastLineParser.parse(Data(line), now: Date())
             Log.podcasts.info("""
                 watcher line: podcast=\(reading != nil, privacy: .public) \
@@ -101,19 +116,43 @@ final class PodcastWatcher {
         }
     }
 
-    private func exited(status: Int32) {
+    private func exited(status: Int32, run: Int) {
+        guard run == self.run else { return }
+        Log.podcasts.error("watcher exited with status \(status, privacy: .public)")
+        abandon()
+    }
+
+    /// Each check is scheduled only once the last is done, so the watcher
+    /// always has the whole interval to answer, even if the main thread was
+    /// held up. The clock stops while the Mac sleeps.
+    private func scheduleCheck(run: Int) {
+        DispatchQueue.main.asyncAfter(deadline: .now() + PodcastWatcherHealth.checkInterval) { [weak self] in
+            guard let self, run == self.run else { return }
+            switch self.health.check() {
+            case .probe:
+                self.send(PodcastWatcherHealth.probe)
+                self.scheduleCheck(run: run)
+            case .hung:
+                Log.podcasts.error("watcher hung: no line for \(Int(PodcastWatcherHealth.checkInterval), privacy: .public) s")
+                // Not terminate(): a stuck process may never act on that.
+                if let process = self.process, process.isRunning { kill(process.processIdentifier, SIGKILL) }
+                self.abandon()
+            }
+        }
+    }
+
+    /// Gives up on the current process, reports no podcast, and starts
+    /// another after a wait. Does not wait for a killed process to be gone.
+    private func abandon() {
+        run += 1
         process = nil
         input = nil
-        buffer.removeAll()
         onReading?(nil)
-        guard !stopped else { return }
-        Log.podcasts.error("watcher exited with status \(status, privacy: .public)")
         scheduleRestart()
     }
 
     private func scheduleRestart() {
-        let delay = Self.restartDelays[min(failures, Self.restartDelays.count - 1)]
-        failures += 1
+        let delay = health.failed()
         Log.podcasts.info("restarting watcher in \(Int(delay), privacy: .public) s")
         DispatchQueue.main.asyncAfter(deadline: .now() + delay) { [weak self] in
             guard let self, !self.stopped else { return }
