@@ -1,0 +1,60 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+# A new push to a pull request replaces its running check; every push to
+# main is checked.
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: true
+
+jobs:
+  test-and-build:
+    name: Test and build
+    # The macOS 27 image, the only one with Xcode 27.
+    runs-on: xcode-27
+    timeout-minutes: 30
+    env:
+      # The Xcode the app is developed with; the image's default differs.
+      DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Show tool versions
+        run: |
+          sw_vers
+          xcodebuild -version
+          swift --version
+
+      - name: Check every spec criterion has a test
+        run: scripts/check-traceability.sh
+
+      # The later steps run even if an earlier check failed, so one run
+      # reports every problem.
+      - name: Unit tests
+        if: ${{ !cancelled() }}
+        working-directory: Packages/NowPlayingCore
+        run: swift test
+
+      - name: Install XcodeGen
+        if: ${{ !cancelled() }}
+        env:
+          HOMEBREW_NO_AUTO_UPDATE: "1"
+        run: brew install xcodegen
+
+      # The same build as scripts/install.sh, without installing or starting
+      # the app. project.yml signs it ad hoc, so no certificate is needed.
+      - name: Build the app and widget
+        if: ${{ !cancelled() }}
+        run: |
+          xcodegen generate
+          xcodebuild -project NowPlaying.xcodeproj -scheme NowPlaying \
+            -configuration Release -derivedDataPath build build -quiet

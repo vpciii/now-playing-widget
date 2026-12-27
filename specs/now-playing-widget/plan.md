@@ -222,5 +222,5 @@ in Console. No metrics or remote reporting (R-10).
 - **Manual, recorded in the PR** — the widget appears in the gallery and
   on the desktop; refresh latency; the shuffle / local / radio matrix;
   each control against real Music.
-- `scripts/check-traceability.sh` runs locally now and in CI once the
-  repository has a remote.
+- `scripts/check-traceability.sh` runs locally and in CI
+  (`.github/workflows/ci.yml`).
