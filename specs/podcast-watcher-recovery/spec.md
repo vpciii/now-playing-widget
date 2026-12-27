@@ -120,7 +120,12 @@ noticed.
 ## Verification
 
 - [x] `scripts/check-traceability.sh` passes
-- [ ] `swift test` passes in `Packages/NowPlayingCore`
+- [x] All 74 core tests pass on Linux (Swift 6.2.1, 2026-12-27), with a
+      stand-in for WidgetKit, which Linux does not have
+- [x] `PodcastWatcher`, on Linux with a stand-in helper and shortened
+      waits: a frozen helper is killed and replaced, one that prints and
+      dies backs off, one that answers is left alone (2026-12-27)
+- [ ] `swift test` passes in `Packages/NowPlayingCore` (macOS)
 - [ ] The app builds and podcasts work as before (owner's Mac)
 - [ ] With nothing playing for 2 minutes, "watcher line" appears in the
       log about every 30 s and "watcher hung" does not
