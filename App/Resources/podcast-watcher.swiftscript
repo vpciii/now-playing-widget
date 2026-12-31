@@ -4,12 +4,15 @@
 // Apple-signed callers. It runs until its standard input closes, which
 // happens when the host app quits or dies.
 //
-// Output: one JSON object per line, at start and after each change:
+// Output: one JSON object per line, at start, after each change and when
+// asked for one:
 //   {"app": bundle id or null, "playing": Bool, "title", "artist", "album",
 //    "artworkURL"?, "duration"?, "elapsed"?, "timestamp"? (ISO-8601),
 //    "queue": [{"title","artist","album","artworkURL"?}...]}
 // Input: one MediaRemote command number per line (2 play/pause,
-// 4 skip forward, 5 skip back), sent to the now-playing app.
+// 4 skip forward, 5 skip back), sent to the now-playing app; or 0, which
+// asks for a line. The host app sends 0 regularly and restarts the watcher
+// if no line comes back (podcast watcher recovery spec).
 import AppKit
 import ObjectiveC
 
@@ -39,8 +42,13 @@ let send = load("MRMediaRemoteSendCommand", as: Send.self)
 
 // MARK: Reading the queue (as the queue source does, ADR-0001)
 
-/// Kept alive until its answer arrives.
-var queueController: NSObject?
+/// Each kept alive until its answer arrives, or is given up on. Reports can
+/// overlap, so one must not release another's.
+var queueControllers: [Int: NSObject] = [:]
+var queueRequests = 0
+/// A queue that does not answer in this many seconds counts as failed, so
+/// the episode still shows, without the next one.
+let queueTimeout = 5.0
 
 func readQueue(_ done: @escaping ([[String: String]]) -> Void) {
     guard let requestClass = NSClassFromString("MRPlaybackQueueRequest"),
@@ -63,15 +71,26 @@ func readQueue(_ done: @escaping ([[String: String]]) -> Void) {
     guard let controller = (controllerClass.perform(NSSelectorFromString("alloc"))?.takeUnretainedValue() as? NSObject)?
         .perform(NSSelectorFromString("initWithConfiguration:"), with: configuration)?.takeUnretainedValue() as? NSObject
     else { log("queue: could not build the controller"); return done([]) }
-    queueController = controller
+    queueRequests += 1
+    let requestNumber = queueRequests
+    queueControllers[requestNumber] = controller
+    /// Ends the request once: whichever comes first of the answer and the timeout.
+    func finish(_ items: [[String: String]]) {
+        guard queueControllers.removeValue(forKey: requestNumber) != nil else { return }
+        done(items)
+    }
+    DispatchQueue.main.asyncAfter(deadline: .now() + queueTimeout) {
+        guard queueControllers[requestNumber] != nil else { return }
+        log("queue: no answer in \(Int(queueTimeout)) s")
+        finish([])
+    }
 
     let completion: @convention(block) (AnyObject?, AnyObject?) -> Void = { response, error in
         DispatchQueue.main.async {
-            queueController = nil
-            if let error { log("queue: \(error)"); return done([]) }
+            if let error { log("queue: \(error)"); return finish([]) }
             let items = ((response as? NSObject)?.value(forKey: "playbackQueue") as? NSObject)?
                 .value(forKey: "contentItems") as? [NSObject] ?? []
-            done(items.map { item in
+            finish(items.map { item in
                 let metadata = item.value(forKey: "metadata") as? NSObject
                 func text(_ key: String) -> String? {
                     guard let value = metadata?.value(forKey: key) else { return nil }
@@ -92,8 +111,14 @@ func readQueue(_ done: @escaping ([[String: String]]) -> Void) {
 
 let iso = ISO8601DateFormatter()
 
-/// Reads everything and prints one line.
+var reportsStarted = 0
+var lastPrinted = 0
+
+/// Reads everything and prints one line, unless a report started later has
+/// already printed newer facts.
 func report() {
+    reportsStarted += 1
+    let number = reportsStarted
     let group = DispatchGroup()
     var bundle: String?
     var playing = false
@@ -122,6 +147,7 @@ func report() {
     }
 
     group.notify(queue: .main) {
+        guard number > lastPrinted else { return }
         func value(_ key: String) -> Any? { info["kMRMediaRemoteNowPlayingInfo" + key] }
         var line: [String: Any] = ["app": bundle ?? NSNull(), "playing": playing, "queue": queue]
         line["title"] = value("Title") as? String
@@ -135,6 +161,7 @@ func report() {
             return log("could not encode a line")
         }
         data.append(0x0A)
+        lastPrinted = number
         FileHandle.standardOutput.write(data)
     }
 }
@@ -175,10 +202,11 @@ FileHandle.standardInput.readabilityHandler = { input in
         while let newline = inputBuffer.firstIndex(of: 0x0A) {
             let text = String(decoding: inputBuffer[..<newline], as: UTF8.self)
             inputBuffer.removeSubrange(...newline)
-            guard let number = UInt32(text.trimmingCharacters(in: .whitespaces)), [2, 4, 5].contains(number) else {
+            guard let number = UInt32(text.trimmingCharacters(in: .whitespaces)), [0, 2, 4, 5].contains(number) else {
                 log("ignored command: \(text)")
                 continue
             }
+            if number == 0 { report(); continue }
             if !send(number, nil) { log("command \(number) was not accepted") }
         }
     }
