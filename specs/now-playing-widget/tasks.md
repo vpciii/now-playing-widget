@@ -40,7 +40,7 @@ artwork, writes the *snapshot* and reloads the widget.
 
 **Acceptance criteria:**
 - [x] Widget shows title, artist, album and artwork of the *current song* (owner confirmed on the desktop, 2026-11-19)
-- [ ] "Not playing" and paused states shown (SC-7, SC-8 end to end): paused published and reloaded; "not playing" published when Music stopped (2026-11-19), not yet confirmed by the owner on the desktop
+- [x] "Not playing" and paused states shown (SC-7, SC-8 end to end): paused published and reloaded; "not playing" published when Music stopped (2026-11-19); both confirmed by the owner on the desktop (2026-12-31)
 - [x] Stale protection entry at `expectedEndAt` (`staleProtection` test)
 - [x] Refresh latency measured and reported to the owner (spec open
       question). 2026-11-19, 12 changes on the full build (queue lookup
@@ -85,7 +85,7 @@ and play/pause controls through the relay.
 **Acceptance criteria:**
 - [x] Tests cite SC-11, SC-12, SC-13, SC-14, SC-15, SC-16, SC-17
 - [x] Each control checked against real Music (owner: back, play/pause and skip all work, 2026-11-19; each press logged once and followed by Music's notification)
-- [ ] Clicking outside the controls brings Music forward (R-13)
+- [x] Clicking outside the controls and song text brings Music forward (R-13; owner clicked the artwork, 2026-12-31)
 
 ---
 
@@ -140,18 +140,23 @@ with it was withdrawn the same day (R-23, R-24).
 - [x] Dislike: did not work for streamed songs over AppleScript, and
       Music reports its own dislike command as disabled. Removed at the
       owner's decision, 2026-11-19.
-- [ ] Owner confirms the like button on the desktop
+- [x] Owner confirms the like button on the desktop: the icon fills after
+      a like and empties when it is removed (2026-12-31)
 
 ---
 
 ## Not observed by the owner at close-out
 
-Left unticked above on purpose. Each is covered by a test or a logged
-run, but nobody has watched it on the desktop:
+At close-out (2026-11-19) these were covered by a test or a logged run,
+but nobody had watched them on the desktop. The owner confirmed the first
+four on 2026-12-31:
 
-- The "Not playing" state (task 2).
-- Clicking the artwork to bring Music forward, R-13, a SHOULD (task 4).
-- The like button on the desktop (task 7); verified by a simulated press.
-- The "Not playing" flicker fix when switching playlists.
+- [x] The "Not playing" state (task 2).
+- [x] Clicking the artwork to bring Music forward, R-13, a SHOULD (task 4).
+- [x] The like button on the desktop (task 7).
+- [x] No "Not playing" flicker when switching playlists.
+
+Still not observed:
+
 - Autoplay after a playlist ends, and WidgetKit throttling over a long
   listening day.

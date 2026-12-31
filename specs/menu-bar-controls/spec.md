@@ -1,8 +1,9 @@
 # Spec: Controls in the menu bar item
 
-- **Status:** Approved
+- **Status:** Implemented
 - **Date:** 2026-12-16
-- **Author:** Claude (draft), at the owner's request 2026-12-16
+- **Author:** Claude (draft), at the owner's request 2026-12-16;
+  implemented 2026-12-16, last checks confirmed by the owner 2026-12-31
 - **Related specs:** [Now Playing desktop widget](../now-playing-widget/spec.md) (frozen)
 
 > Editable while `Draft` / `Under review` / `Approved`; freezes once the
@@ -122,6 +123,6 @@ like.
       equally cannot for an Apple Music album outside the library, where
       Like works (checked by the owner, 2026-12-16). Music offers no
       other way to tell the two apart.
-- [ ] Owner confirms the play/pause and like titles flip after use,
+- [x] Owner confirms the play/pause and like titles flip after use,
       choosing the title brings Music forward, and the artwork changes
-      with the song
+      with the song (2026-12-31)
