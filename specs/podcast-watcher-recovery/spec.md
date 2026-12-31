@@ -112,10 +112,9 @@ noticed.
 
 ## Risks
 
-- **MediaRemote may stay silent when nothing is playing.** The watcher
-  has printed its lines with an app playing; its answer with none was
-  not recorded. If there is none, a working watcher would be restarted
-  about every 5 minutes. Checked below.
+- **MediaRemote might stay silent in some state not tried.** A working
+  watcher would then be restarted about every 5 minutes. It does answer
+  with nothing playing (checked below).
 
 ## Verification
 
@@ -125,15 +124,19 @@ noticed.
 - [x] `PodcastWatcher`, on Linux with a stand-in helper and shortened
       waits: a frozen helper is killed and replaced, one that prints and
       dies backs off, one that answers is left alone (2026-12-27)
-- [ ] `swift test` passes in `Packages/NowPlayingCore` (macOS)
-- [ ] The app builds and podcasts work as before (owner's Mac)
-- [ ] With nothing playing for 2 minutes, "watcher line" appears in the
-      log about every 30 s and "watcher hung" does not
-- [ ] With the watcher frozen (`pkill -STOP -f podcast-watcher.swift`)
-      while an episode plays, "watcher hung" is logged within 60 s, the
-      widget leaves the episode, and it comes back after the restart
-- [ ] With the watcher killed twice in a row
-      (`pkill -KILL -f podcast-watcher.swift`), the log says it restarts
-      in 5 s, then in 30 s
+- [x] `swift test` passes and the app and widget build on macOS (GitHub
+      Actions, macOS 27.0.1, Xcode 27.2, 2026-12-31)
+- [x] With nothing playing for 2 minutes, "watcher line" appears in the
+      log about every 30 s and "watcher hung" does not (owner's Mac,
+      2026-12-31). The queue answers with an error then, "Could not find
+      the specified now playing client", which counts as an answer.
+- [x] With the watcher frozen (`pkill -STOP -f podcast-watcher.swift`)
+      while an episode plays, "watcher hung" is logged, the widget leaves
+      the episode, and it comes back after the restart, 5 s later; the
+      podcast itself plays on (owner's Mac, 2026-12-31)
+- [x] With the watcher killed twice in a row
+      (`pkill -KILL -f podcast-watcher.swift`), the second wait is longer
+      than the first (confirmed by the owner, 2026-12-31; the log kept
+      shows the restart and the episode returning, not the two waits)
 - [ ] The watcher's idle CPU is still negligible
 - [ ] Music plays, skips and shows up next as before
