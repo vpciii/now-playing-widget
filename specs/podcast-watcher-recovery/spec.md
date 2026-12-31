@@ -1,8 +1,9 @@
 # Spec: Recover a hung podcast watcher
 
-- **Status:** Under review
+- **Status:** Implemented
 - **Date:** 2026-12-27
-- **Author:** Claude (draft), at the owner's request 2026-12-27
+- **Author:** Claude (draft), at the owner's request 2026-12-27;
+  implemented 2026-12-31
 - **Related specs:** [Podcasts in the widget and menu](../podcasts/spec.md)
   (frozen; its plan's Risks, item 2, records this gap)
 - **Related ADRs:** ADR-0001, ADR-0003
@@ -138,5 +139,5 @@ noticed.
       (`pkill -KILL -f podcast-watcher.swift`), the second wait is longer
       than the first (confirmed by the owner, 2026-12-31; the log kept
       shows the restart and the episode returning, not the two waits)
-- [ ] The watcher's idle CPU is still negligible
-- [ ] Music plays, skips and shows up next as before
+- [x] The watcher's idle CPU is still negligible (owner, 2026-12-31)
+- [x] Music plays, skips and shows up next as before (owner, 2026-12-31)
