@@ -188,6 +188,10 @@ scripts/check-traceability.sh                   # every spec criterion has a tes
 Run `scripts/install.sh` again afterwards to go back to the installed
 copy; only one copy of the app should exist at a time.
 
+GitHub Actions runs the unit tests, the criterion check and a release
+build on every pull request and every push to `main`. It does not test
+Music, Podcasts or the private macOS API; check those on a Mac.
+
 The logic lives in a small Swift package (`Packages/NowPlayingCore`) that
 is tested without Music or WidgetKit. The app and the widget are thin
 layers over it.
